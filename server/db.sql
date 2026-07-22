@@ -81,6 +81,21 @@ insert into public.app_settings (key, value) values
   ('retention', '{"listing_days":7,"image_hours":24}')
 on conflict (key) do nothing;
 
+-- ---------- 7. PENDING ACCESS (bought on Systeme.io, no account yet) ----
+-- profiles.id is a foreign key onto auth.users, so a purchase that arrives
+-- before the customer has registered cannot be parked there. It waits here
+-- keyed by email and is merged in by handle_new_user() at signup.
+create table if not exists public.pending_access (
+  email      text primary key,
+  plan       text check (plan in ('monthly','annual','lifetime')),
+  status     text not null default 'active'
+             check (status in ('active','inactive','grace')),
+  lifetime   boolean not null default false,
+  grace_until timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- ============================================================
 -- TRIGGERS
 -- ============================================================
@@ -94,21 +109,35 @@ drop trigger if exists profiles_touch on public.profiles;
 create trigger profiles_touch before update on public.profiles
 for each row execute function public.touch_updated_at();
 
--- auto-create profile row when a user signs up through Supabase Auth
+-- keep pending_access.updated_at fresh
+drop trigger if exists pending_access_touch on public.pending_access;
+create trigger pending_access_touch before update on public.pending_access
+for each row execute function public.touch_updated_at();
+
+-- auto-create profile row when a user signs up through Supabase Auth,
+-- pulling in any access Systeme.io already granted to this email address
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  pre public.pending_access%rowtype;
 begin
-  insert into public.profiles (id, email, full_name)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'name',''))
+  select * into pre from public.pending_access where email = new.email;
+
+  insert into public.profiles (id, email, full_name, plan, status, lifetime, grace_until)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data->>'name',''),
+    pre.plan,
+    coalesce(pre.status, 'pending_payment'),
+    coalesce(pre.lifetime, false),
+    pre.grace_until
+  )
   on conflict (id) do nothing;
-  -- if Systeme.io pre-provisioned this email, merge that access in
-  update public.profiles p
-     set plan = coalesce(pre.plan, p.plan),
-         status = case when pre.status = 'active' then 'active' else p.status end,
-         lifetime = p.lifetime or coalesce(pre.lifetime,false)
-    from (select * from public.profiles where email = new.email and id <> new.id) pre
-   where p.id = new.id;
-  delete from public.profiles where email = new.email and id <> new.id;
+
+  -- the purchase has been claimed by a real account; stop holding it
+  delete from public.pending_access where email = new.email;
+
   return new;
 end $$;
 
@@ -140,6 +169,7 @@ alter table public.usage_logs        enable row level security;
 alter table public.workflow_settings enable row level security;
 alter table public.webhook_events    enable row level security;
 alter table public.app_settings      enable row level security;
+alter table public.pending_access    enable row level security;
 
 -- members: may read/update only their own profile (never role/plan/status)
 drop policy if exists "own profile read" on public.profiles;
@@ -161,15 +191,18 @@ drop policy if exists "own usage" on public.usage_logs;
 create policy "own usage" on public.usage_logs
   for select using (auth.uid() = user_id);
 
--- workflow + webhook log + settings: NO client policies at all
--- → invisible to browsers; only the server (service role) can read them.
+-- workflow + webhook log + settings + pending access: NO client policies
+-- at all → invisible to browsers; only the server (secret key) can read them.
 
 -- ============================================================
 -- SEED — initial hidden workflow (replace with the client's own)
 -- ============================================================
+-- This is PROMPTS.md section 3 verbatim. The canonical copy also lives at
+-- server/prompts/master-workflow.txt; `npm run prompt:install` pushes that
+-- file in as a new active version without touching this seed.
 insert into public.workflow_settings (prompt_template, model, active)
 select
-$wf$You are an expert Etsy SEO copywriter for print-on-demand products.
+$wf$You are an expert Etsy SEO copywriter for print-on-demand products with 10+ years of experience ranking listings on the first page of Etsy search.
 
 INPUT
 - Product type: {{product_type}}
@@ -179,15 +212,52 @@ INPUT
 - Available variants: {{variants}}
 - What the mockup shows: {{image_analysis}}
 
-OUTPUT — return strict JSON with keys: title, description, tags, meta_description, alt_text.
+OUTPUT
+Return STRICT JSON only, with exactly these keys:
+title, description, tags, meta_description, alt_text.
+No markdown, no commentary, no code fences.
 
 RULES
-1. Title: max 140 chars, front-load the strongest buyer keyword, separate phrases with " | ".
-2. Description: warm, benefit-led, sections: WHY YOU'LL LOVE IT, PERFECT FOR, CARE, SHIPPING.
-3. Tags: exactly 13, each under 20 characters, lowercase, long-tail + broad mix.
-4. Meta description: max 158 chars with a call to action.
-5. Alt text: one factual sentence for accessibility.
-6. Never mention AI. Never invent materials or sizes not provided.$wf$,
+
+TITLE
+1. Maximum 140 characters.
+2. Front-load the single strongest buyer keyword in the first 40 characters (what a buyer would actually type).
+3. Separate keyword phrases with " | ".
+4. Include: main keyword + product type + one gift angle (e.g. "Gift for Her") + one attribute (size or colour).
+5. No emojis, no ALL CAPS words, no keyword stuffing of the same word more than twice.
+
+DESCRIPTION
+6. Warm, benefit-led, written to a real buyer, not a robot.
+7. Open with 1-2 hook sentences that mirror the design theme.
+8. Then these sections in this order, in plain caps headers:
+   WHY YOU'LL LOVE IT  (3-5 bullet points, benefits first)
+   PERFECT FOR         (occasions + recipient types)
+   CARE                (correct care for {{material}} and {{product_type}} — never invent)
+   SHIPPING            (made to order, 2-5 business days production, tracked shipping)
+9. Weave {{variants}} and {{colors}} in naturally once each.
+10. Close with a friendly line inviting questions.
+
+TAGS
+11. Exactly 13 tags.
+12. Each tag under 20 characters including spaces.
+13. All lowercase, no punctuation, no duplicates.
+14. Mix: 6-7 long-tail phrases (2-3 words), 3-4 broad terms, 2-3 gift/occasion terms.
+15. Never use a single generic word alone ("mug", "gift").
+16. No trademarked brands, characters, or artist names.
+
+META DESCRIPTION
+17. Maximum 158 characters.
+18. Formula: product + strongest benefit + variants/colours + call to action ("Shop now", "Order today").
+
+ALT TEXT
+19. One factual sentence describing what the image shows: colour, material, product type, design subject, setting.
+20. No marketing language, no keywords stuffed in.
+
+GLOBAL
+21. Never mention AI, prompts, or that content was generated.
+22. Never invent materials, sizes, or features not provided.
+23. British or American spelling — match the design's text if visible in {{image_analysis}}, otherwise use American.
+24. If any input field is empty, silently work without it.$wf$,
 'gpt-4o', true
 where not exists (select 1 from public.workflow_settings);
 

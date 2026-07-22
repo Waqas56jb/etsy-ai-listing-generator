@@ -6,7 +6,15 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "migrate": "node scripts/migrate.js",
+    "verify": "node scripts/verify.js",
+    "smoke": "node scripts/smoke.js",
+    "prompt:install": "node scripts/install-prompt.js",
+    "prompt:check": "node scripts/install-prompt.js --check",
+    "test:limits": "node scripts/test-limits.js",
+    "demo:seed": "node scripts/demo.js",
+    "demo:clear": "node scripts/demo.js --clear"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
@@ -14,6 +22,7 @@
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "multer": "^1.4.5-lts.1",
-    "openai": "^4.56.0"
+    "openai": "^4.56.0",
+    "pg": "^8.13.1"
   }
 }

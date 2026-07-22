@@ -25,23 +25,59 @@
 import express from "express";
 import cors from "cors";
 import crypto from "crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import multer from "multer";
 import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import OpenAI from "openai";
+import { enforceLimits } from "./lib/limits.js";
 
 dotenv.config();
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /* ------------------------------------------------------------------ */
 /* Clients                                                             */
 /* ------------------------------------------------------------------ */
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY, // service role: server-side only
-  { auth: { persistSession: false } }
-);
+/* Secret (a.k.a. service-role) key — full access, never leaves the server.
+   Supabase's newer key format is SUPABASE_SECRET_KEY; the legacy name is
+   kept as a fallback so existing deployments keep working. */
+const SUPABASE_SECRET =
+  process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+/* Publishable (a.k.a. anon) key — used only to exchange an email+password
+   for a user session. Signing in with the secret key would mint a token
+   carrying elevated claims. */
+const SUPABASE_PUBLISHABLE =
+  process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
+
+for (const [name, value] of Object.entries({
+  SUPABASE_URL: process.env.SUPABASE_URL,
+  SUPABASE_SECRET_KEY: SUPABASE_SECRET,
+  SUPABASE_PUBLISHABLE_KEY: SUPABASE_PUBLISHABLE,
+  OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+})) {
+  if (!value) {
+    console.error(`FATAL: ${name} is not set. Copy .env.example to .env and fill it in.`);
+    process.exit(1);
+  }
+}
+
+const supabase = createClient(process.env.SUPABASE_URL, SUPABASE_SECRET, {
+  auth: { persistSession: false },
+});
+
+const supabasePublic = createClient(process.env.SUPABASE_URL, SUPABASE_PUBLISHABLE, {
+  auth: { persistSession: false },
+});
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+  // optional override for an Azure/proxy endpoint or a local test double
+  ...(process.env.OPENAI_BASE_URL ? { baseURL: process.env.OPENAI_BASE_URL } : {}),
+});
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
@@ -70,6 +106,72 @@ const LISTING_RETENTION_DAYS = 7;
 const IMAGE_RETENTION_HOURS = 24;
 
 /* ------------------------------------------------------------------ */
+/* Global settings — editable from the admin panel                     */
+/* ------------------------------------------------------------------ */
+const SETTINGS_DEFAULTS = {
+  limits: { monthly: PLAN_LIMITS.monthly, annual: PLAN_LIMITS.annual },
+  retention: { listing_days: LISTING_RETENTION_DAYS, image_hours: IMAGE_RETENTION_HOURS },
+};
+
+/**
+ * app_settings.value is jsonb in db.sql, but an existing table in a shared
+ * project may declare it as text. Accept both: an object comes back as-is,
+ * a string is parsed. Settings are always written as a JSON string, which
+ * round-trips correctly through either column type.
+ */
+function parseSettingValue(v) {
+  if (v == null) return null;
+  if (typeof v === "object") return v;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return null;
+  }
+}
+
+async function readSettings() {
+  const out = {
+    limits: { ...SETTINGS_DEFAULTS.limits },
+    retention: { ...SETTINGS_DEFAULTS.retention },
+  };
+  const { data } = await supabase
+    .from("app_settings")
+    .select("key, value")
+    .in("key", ["limits", "retention"]);
+  for (const row of data ?? []) {
+    const parsed = parseSettingValue(row.value);
+    if (parsed && out[row.key]) out[row.key] = { ...out[row.key], ...parsed };
+  }
+  return out;
+}
+
+/** Monthly allowance for a profile: per-user override → plan default → none. */
+async function limitFor(profile) {
+  if (profile.custom_limit !== null && profile.custom_limit !== undefined)
+    return profile.custom_limit;
+  if (profile.lifetime === true || profile.plan === "lifetime") return Infinity;
+  const { limits } = await readSettings();
+  return limits[profile.plan] ?? 0;
+}
+
+/* ---- prompts & model settings — see PROMPTS.md ---------------------- */
+
+// PROMPTS.md §2 — step 1, the mockup analysis. Code-owned: the admin panel
+// only edits the master workflow (§3), which lives in the database.
+const VISION_PROMPT = fs
+  .readFileSync(path.join(__dirname, "prompts", "vision.txt"), "utf8")
+  .trim();
+
+// PROMPTS.md §5 — model and temperature are server-side settings. A workflow
+// version may override the model; temperature is never client-controllable.
+const DEFAULT_MODEL = process.env.OPENAI_MODEL || "gpt-4o";
+const TEMPERATURE = Number(process.env.OPENAI_TEMPERATURE ?? 0.7);
+const VISION_TEMPERATURE = 0.2; // step 1 must stay factual, not creative
+
+// PROMPTS.md §6 — Etsy's hard caps, applied by enforceLimits() below.
+// Lives in lib/limits.js so it can be unit-tested without booting the API.
+
+/* ------------------------------------------------------------------ */
 /* Middleware — auth                                                   */
 /* ------------------------------------------------------------------ */
 async function requireAuth(req, res, next) {
@@ -91,7 +193,18 @@ async function requireAuth(req, res, next) {
     if (!profile) return res.status(403).json({ error: "No profile found" });
     if (profile.status === "blocked")
       return res.status(403).json({ error: "Your account has been blocked. Contact support." });
-    if (profile.status !== "active" && profile.plan !== "lifetime")
+
+    // lifetime is permanent — the boolean column is the source of truth,
+    // the plan string is only a fallback for rows written before it existed
+    const isLifetime = profile.lifetime === true || profile.plan === "lifetime";
+
+    // a failed payment opens a 3-day grace window; access continues until it closes
+    const inGrace =
+      profile.status === "grace" &&
+      profile.grace_until &&
+      new Date(profile.grace_until) > new Date();
+
+    if (!isLifetime && profile.status !== "active" && !inGrace)
       return res.status(403).json({
         error: "Your membership is not active. Renew on Systeme.io to restore access.",
       });
@@ -117,7 +230,7 @@ function requireAdmin(req, res, next) {
 
 app.post("/api/auth/signup", async (req, res) => {
   const { name, email, password } = req.body;
-  if (!name || !email || !password?.length >= 8)
+  if (!name || !email || !password || password.length < 8)
     return res.status(400).json({ error: "Name, email and 8+ char password required" });
 
   // account is created but stays inactive until Systeme.io confirms purchase
@@ -129,20 +242,28 @@ app.post("/api/auth/signup", async (req, res) => {
   });
   if (error) return res.status(400).json({ error: error.message });
 
-  await supabase.from("profiles").upsert({
-    id: data.user.id,
-    email,
-    full_name: name,
-    plan: null,
-    status: "pending_payment",
-  });
+  // the on_auth_user_created trigger has already inserted the profile and
+  // merged in anything Systeme.io pre-provisioned for this email, so only
+  // fill in the display name — never overwrite plan/status here.
+  await supabase.from("profiles").update({ full_name: name }).eq("id", data.user.id);
 
-  res.json({ ok: true, message: "Account created. Complete checkout on Systeme.io to activate." });
+  const { data: profile } = await supabase
+    .from("profiles").select("plan, status").eq("id", data.user.id).single();
+
+  res.json({
+    ok: true,
+    plan: profile?.plan ?? null,
+    status: profile?.status ?? "pending_payment",
+    message:
+      profile?.status === "active"
+        ? "Account created — your membership is already active."
+        : "Account created. Complete checkout on Systeme.io to activate.",
+  });
 });
 
 app.post("/api/auth/login", async (req, res) => {
   const { email, password } = req.body;
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabasePublic.auth.signInWithPassword({ email, password });
   if (error) return res.status(401).json({ error: "Wrong email or password" });
 
   const { data: profile } = await supabase
@@ -180,8 +301,7 @@ app.post("/api/generate", requireAuth, upload.single("mockup"), async (req, res)
     if (!product_type) return res.status(400).json({ error: "Product type required" });
 
     /* ---- usage limit check ---- */
-    const limit =
-      req.profile.custom_limit ?? PLAN_LIMITS[req.profile.plan] ?? 0;
+    const limit = await limitFor(req.profile);
     const monthStart = new Date();
     monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
 
@@ -191,7 +311,7 @@ app.post("/api/generate", requireAuth, upload.single("mockup"), async (req, res)
       .eq("user_id", req.user.id)
       .gte("created_at", monthStart.toISOString());
 
-    if (count >= limit)
+    if ((count ?? 0) >= limit)
       return res.status(429).json({
         error: `Monthly limit reached (${limit}). Resets on the 1st.`,
       });
@@ -203,21 +323,19 @@ app.post("/api/generate", requireAuth, upload.single("mockup"), async (req, res)
       .eq("active", true)
       .single();
 
-    const model = wf?.model || "gpt-4o";
+    const model = wf?.model || DEFAULT_MODEL;
 
     /* ---- step 1: vision analysis of the mockup (in-memory buffer) ---- */
     const b64 = req.file.buffer.toString("base64");
     const vision = await openai.chat.completions.create({
       model,
       max_tokens: 250,
+      temperature: VISION_TEMPERATURE,
       messages: [
         {
           role: "user",
           content: [
-            {
-              type: "text",
-              text: "Describe this product mockup for an e-commerce listing: design subject, art style, mood, colours, and who would buy it. 3-4 sentences, factual.",
-            },
+            { type: "text", text: VISION_PROMPT },
             {
               type: "image_url",
               image_url: { url: `data:${req.file.mimetype};base64,${b64}` },
@@ -242,6 +360,7 @@ app.post("/api/generate", requireAuth, upload.single("mockup"), async (req, res)
     const gen = await openai.chat.completions.create({
       model,
       max_tokens: 1200,
+      temperature: TEMPERATURE,
       response_format: { type: "json_object" },
       messages: [{ role: "user", content: prompt }],
     });
@@ -253,8 +372,12 @@ app.post("/api/generate", requireAuth, upload.single("mockup"), async (req, res)
       return res.status(502).json({ error: "Generation failed to parse. Try again." });
     }
 
-    /* ---- persist listing (7-day retention) + usage log ---- */
-    const expiresAt = new Date(Date.now() + LISTING_RETENTION_DAYS * 864e5);
+    // PROMPTS.md §6 — trim to Etsy's caps even if the model overran
+    listing = enforceLimits(listing);
+
+    /* ---- persist listing (retention window from settings) + usage log ---- */
+    const { retention } = await readSettings();
+    const expiresAt = new Date(Date.now() + retention.listing_days * 864e5);
     const { data: saved } = await supabase
       .from("listings")
       .insert({
@@ -315,7 +438,7 @@ app.get("/api/usage", requireAuth, async (req, res) => {
     .select("*", { count: "exact", head: true })
     .eq("user_id", req.user.id)
     .gte("created_at", monthStart.toISOString());
-  const limit = req.profile.custom_limit ?? PLAN_LIMITS[req.profile.plan] ?? 0;
+  const limit = await limitFor(req.profile);
   res.json({ used: count ?? 0, limit: limit === Infinity ? null : limit, plan: req.profile.plan });
 });
 
@@ -350,19 +473,25 @@ app.post("/api/webhooks/systeme", async (req, res) => {
     supabase.from("webhook_events").insert({ event_type: event.type, email, action, detail });
 
   const { data: profile } = await supabase
-    .from("profiles").select("id, plan").eq("email", email).single();
+    .from("profiles").select("id, plan, lifetime").eq("email", email).maybeSingle();
 
   switch (event.type) {
     /* purchase → grant access (lifetime flagged permanent) */
     case "sale.completed":
     case "subscription.started": {
-      const patch = { plan, status: "active" };
+      const patch = { plan, status: "active", grace_until: null };
       if (plan === "lifetime") patch.lifetime = true;
       if (profile) {
         await supabase.from("profiles").update(patch).eq("id", profile.id);
       } else {
-        // purchased before creating an account — pre-provision by email
-        await supabase.from("profiles").insert({ email, ...patch, status: "active" });
+        // purchased before creating an account — park the access by email.
+        // handle_new_user() merges it into the profile at signup.
+        await supabase
+          .from("pending_access")
+          .upsert(
+            { email, plan, status: "active", lifetime: plan === "lifetime", grace_until: null },
+            { onConflict: "email" }
+          );
       }
       await log("grant", `plan=${plan}`);
       break;
@@ -371,20 +500,33 @@ app.post("/api/webhooks/systeme", async (req, res) => {
     /* cancellation / expiry → revoke (lifetime always kept) */
     case "subscription.cancelled":
     case "subscription.expired": {
-      if (profile && profile.plan !== "lifetime") {
-        await supabase.from("profiles").update({ status: "inactive" }).eq("id", profile.id);
-        await log("revoke", event.type);
+      if (profile) {
+        if (!profile.lifetime && profile.plan !== "lifetime") {
+          await supabase.from("profiles").update({ status: "inactive" }).eq("id", profile.id);
+          await log("revoke", event.type);
+        }
+      } else {
+        // never registered — drop the parked purchase unless it was lifetime
+        await supabase.from("pending_access").delete().eq("email", email).eq("lifetime", false);
+        await log("revoke", `${event.type} (pending)`);
       }
       break;
     }
 
     /* failed payment → suspend with 3-day grace */
     case "payment.failed": {
-      if (profile && profile.plan !== "lifetime") {
-        const graceUntil = new Date(Date.now() + 3 * 864e5).toISOString();
-        await supabase.from("profiles")
-          .update({ status: "grace", grace_until: graceUntil }).eq("id", profile.id);
-        await log("suspend", "grace 3d");
+      const graceUntil = new Date(Date.now() + 3 * 864e5).toISOString();
+      if (profile) {
+        if (!profile.lifetime && profile.plan !== "lifetime") {
+          await supabase.from("profiles")
+            .update({ status: "grace", grace_until: graceUntil }).eq("id", profile.id);
+          await log("suspend", "grace 3d");
+        }
+      } else {
+        await supabase.from("pending_access")
+          .update({ status: "grace", grace_until: graceUntil })
+          .eq("email", email).eq("lifetime", false);
+        await log("suspend", "grace 3d (pending)");
       }
       break;
     }
@@ -394,8 +536,11 @@ app.post("/api/webhooks/systeme", async (req, res) => {
       if (profile) {
         await supabase.from("profiles")
           .update({ status: "active", grace_until: null }).eq("id", profile.id);
-        await log("grant", "payment recovered");
+      } else {
+        await supabase.from("pending_access")
+          .update({ status: "active", grace_until: null }).eq("email", email);
       }
+      await log("grant", "payment recovered");
       break;
     }
 
@@ -469,16 +614,175 @@ app.put("/api/admin/workflow", requireAuth, requireAdmin, async (req, res) => {
   res.json({ workflow: data });
 });
 
+/* ---- workflow version history + restore ---- */
+app.get("/api/admin/workflow/versions", requireAuth, requireAdmin, async (_req, res) => {
+  const { data } = await supabase
+    .from("workflow_settings")
+    .select("id, model, active, created_at")
+    .order("created_at", { ascending: false })
+    .limit(25);
+  res.json({ versions: data ?? [] });
+});
+
+app.post("/api/admin/workflow/restore/:id", requireAuth, requireAdmin, async (req, res) => {
+  const { data: old } = await supabase
+    .from("workflow_settings")
+    .select("prompt_template, model")
+    .eq("id", req.params.id)
+    .maybeSingle();
+  if (!old) return res.status(404).json({ error: "Version not found" });
+
+  await supabase.from("workflow_settings").update({ active: false }).eq("active", true);
+  const { data, error } = await supabase
+    .from("workflow_settings")
+    .insert({ prompt_template: old.prompt_template, model: old.model, active: true })
+    .select()
+    .single();
+  if (error) return res.status(400).json({ error: error.message });
+  res.json({ workflow: data });
+});
+
+/* ---- run a test generation without an upload (PROMPTS.md §5) ---- */
+app.post("/api/admin/workflow/test", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const sample = {
+      product_type: "Mug",
+      size: "11oz, 15oz",
+      material: "Ceramic",
+      colors: "White",
+      variants: "11oz, 15oz",
+      image_analysis:
+        "A white ceramic mug photographed on a light wooden table, printed with a " +
+        "minimal botanical line drawing of a monstera leaf in dark green. The style is " +
+        "modern and calm, aimed at plant lovers and people who like understated homeware.",
+      ...(req.body?.inputs || {}),
+    };
+
+    const { data: wf } = await supabase
+      .from("workflow_settings")
+      .select("prompt_template, model")
+      .eq("active", true)
+      .single();
+    if (!wf) return res.status(404).json({ error: "No active workflow" });
+
+    let prompt = wf.prompt_template;
+    for (const [k, v] of Object.entries(sample)) prompt = prompt.replaceAll(`{{${k}}}`, v ?? "");
+
+    const gen = await openai.chat.completions.create({
+      model: wf.model || DEFAULT_MODEL,
+      max_tokens: 1200,
+      temperature: TEMPERATURE,
+      response_format: { type: "json_object" },
+      messages: [{ role: "user", content: prompt }],
+    });
+
+    let listing;
+    try {
+      listing = enforceLimits(JSON.parse(gen.choices[0].message.content));
+    } catch {
+      return res.status(502).json({ error: "The workflow did not return valid JSON." });
+    }
+
+    // nothing is saved — this is a dry run against the live prompt
+    res.json({
+      listing,
+      inputs: sample,
+      tokens: gen.usage?.total_tokens ?? 0,
+      unfilled: (prompt.match(/\{\{[a-z_]+\}\}/g) || []),
+    });
+  } catch (err) {
+    console.error("workflow test error:", err.message);
+    res.status(500).json({ error: "Test generation failed. " + err.message });
+  }
+});
+
+/* ---- global settings: default plan limits + retention ---- */
+app.get("/api/admin/settings", requireAuth, requireAdmin, async (_req, res) => {
+  res.json({ settings: await readSettings() });
+});
+
+app.put("/api/admin/settings", requireAuth, requireAdmin, async (req, res) => {
+  const { limits, retention } = req.body || {};
+  const rows = [];
+
+  if (limits) {
+    const monthly = Number(limits.monthly);
+    const annual = Number(limits.annual);
+    if (!Number.isFinite(monthly) || monthly < 0 || !Number.isFinite(annual) || annual < 0)
+      return res.status(400).json({ error: "Limits must be positive numbers" });
+    rows.push({ key: "limits", value: JSON.stringify({ monthly, annual }) });
+  }
+
+  if (retention) {
+    const listing_days = Number(retention.listing_days);
+    const image_hours = Number(retention.image_hours);
+    if (!Number.isFinite(listing_days) || listing_days < 1 || !Number.isFinite(image_hours) || image_hours < 1)
+      return res.status(400).json({ error: "Retention values must be at least 1" });
+    rows.push({ key: "retention", value: JSON.stringify({ listing_days, image_hours }) });
+  }
+
+  if (!rows.length) return res.status(400).json({ error: "Nothing to save" });
+
+  const { error } = await supabase.from("app_settings").upsert(rows, { onConflict: "key" });
+  if (error) return res.status(400).json({ error: error.message });
+
+  res.json({ settings: await readSettings() });
+});
+
 app.get("/api/admin/stats", requireAuth, requireAdmin, async (_req, res) => {
   const monthStart = new Date();
   monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
-  const [{ count: activeUsers }, { count: monthListings }, { data: events }] =
-    await Promise.all([
-      supabase.from("profiles").select("*", { count: "exact", head: true }).eq("status", "active"),
-      supabase.from("usage_logs").select("*", { count: "exact", head: true }).gte("created_at", monthStart.toISOString()),
-      supabase.from("webhook_events").select("*").order("created_at", { ascending: false }).limit(25),
-    ]);
-  res.json({ activeUsers, monthListings, recentEvents: events ?? [] });
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 864e5).toISOString();
+
+  const [
+    { count: activeUsers },
+    { count: lifetimeUsers },
+    { count: monthListings },
+    { data: events },
+    { data: monthUsage },
+    { data: recentUsage },
+    { data: profiles },
+  ] = await Promise.all([
+    supabase.from("profiles").select("*", { count: "exact", head: true }).eq("status", "active"),
+    supabase.from("profiles").select("*", { count: "exact", head: true }).eq("lifetime", true),
+    supabase.from("usage_logs").select("*", { count: "exact", head: true }).gte("created_at", monthStart.toISOString()),
+    supabase.from("webhook_events").select("*").order("created_at", { ascending: false }).limit(25),
+    supabase.from("usage_logs").select("tokens_used").gte("created_at", monthStart.toISOString()),
+    supabase.from("usage_logs").select("user_id").gte("created_at", thirtyDaysAgo),
+    supabase.from("profiles").select("id, full_name, email, plan"),
+  ]);
+
+  const tokensThisMonth = (monthUsage ?? []).reduce((n, r) => n + (r.tokens_used || 0), 0);
+
+  // blended $/1k tokens — set OPENAI_COST_PER_1K_TOKENS to your actual rate
+  const rate = Number(process.env.OPENAI_COST_PER_1K_TOKENS ?? 0.005);
+  const estimatedSpend = +((tokensThisMonth / 1000) * rate).toFixed(2);
+
+  const byUser = new Map();
+  for (const row of recentUsage ?? [])
+    byUser.set(row.user_id, (byUser.get(row.user_id) || 0) + 1);
+
+  const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
+  const topUsers = [...byUser.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([id, listings]) => ({
+      id,
+      name: profileById.get(id)?.full_name || profileById.get(id)?.email || "Unknown",
+      plan: profileById.get(id)?.plan || null,
+      listings,
+    }));
+
+  res.json({
+    activeUsers: activeUsers ?? 0,
+    lifetimeUsers: lifetimeUsers ?? 0,
+    monthListings: monthListings ?? 0,
+    tokensThisMonth,
+    estimatedSpend,
+    costRate: rate,
+    topUsers,
+    recentEvents: events ?? [],
+  });
 });
 
 /* ================================================================== */
@@ -494,8 +798,9 @@ async function retentionSweep() {
     .lt("expires_at", now);
 
   // uploads are processed in-memory and never stored, but if a storage
-  // bucket is ever enabled, sweep anything older than the 24h ceiling:
-  const cutoff = new Date(Date.now() - IMAGE_RETENTION_HOURS * 36e5).toISOString();
+  // bucket is ever enabled, sweep anything older than the configured ceiling:
+  const { retention } = await readSettings();
+  const cutoff = new Date(Date.now() - retention.image_hours * 36e5).toISOString();
   try {
     const { data: files } = await supabase.storage.from("uploads").list("", { limit: 100 });
     const stale = (files ?? []).filter((f) => f.created_at < cutoff).map((f) => f.name);

@@ -1,0 +1,383 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==================================================================
+   ListingPress Admin — design system
+   1:1 port of the original admin/admin.html <style> block, expressed
+   with Tailwind tokens so the console looks exactly as designed.
+   ================================================================== */
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+  body {
+    @apply bg-paper font-body text-ink antialiased;
+    line-height: 1.55;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    font-size: 0.95rem;
+  }
+  /* Preflight sets `line-height: inherit` on form controls, which the original
+     stylesheet never did — that alone made every input and button taller.
+     Put them back on the browser default. */
+  button,
+  input,
+  optgroup,
+  select,
+  textarea {
+    line-height: normal;
+  }
+}
+
+@layer components {
+  .mono {
+    @apply font-mono;
+  }
+
+  /* ---------- toast ---------- */
+  .toast {
+    @apply fixed bottom-7 left-1/2 z-[999] flex items-center gap-2 rounded-[10px] bg-ink px-[22px] py-3 text-[0.9rem] text-white opacity-0;
+    transform: translateX(-50%) translateY(80px);
+    transition: 0.3s;
+  }
+  .toast.show {
+    @apply opacity-100;
+    transform: translateX(-50%) translateY(0);
+  }
+  .toast .dot {
+    @apply h-2 w-2 rounded-full bg-ok;
+  }
+  .toast .dot.bad {
+    @apply bg-danger;
+  }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-5 py-[11px] text-[0.9rem] font-semibold transition-all duration-[160ms];
+  }
+  .btn-primary {
+    @apply bg-ink text-white;
+  }
+  .btn-primary:hover {
+    @apply bg-magenta;
+  }
+  .btn-magenta {
+    @apply bg-magenta text-white;
+  }
+  .btn-magenta:hover {
+    @apply bg-ink;
+  }
+  .btn-ghost {
+    @apply border-[1.5px] border-line text-ink;
+  }
+  .btn-ghost:hover {
+    @apply border-ink;
+  }
+  .btn-sm {
+    @apply rounded-lg px-3 py-[6px] text-[0.76rem];
+  }
+  .btn-danger {
+    @apply bg-[rgba(220,38,38,.09)] text-danger;
+  }
+  .btn-danger:hover {
+    @apply bg-danger text-white;
+  }
+  .btn-block {
+    @apply w-full;
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  /* ---------- login gate ---------- */
+  .gate {
+    @apply flex min-h-screen items-center justify-center p-6;
+  }
+  .gate-card {
+    @apply w-full max-w-[400px] rounded-[18px] border border-line bg-card p-11 shadow-card;
+  }
+  .gate-card h1 {
+    @apply mb-1 mt-[22px] font-display text-[1.55rem] font-semibold;
+  }
+  .gate-card .sub {
+    @apply mb-[26px] text-[0.9rem] text-muted;
+  }
+
+  .logo {
+    @apply flex items-center gap-[10px] font-display text-[1.15rem] font-bold;
+  }
+  .logo-mark {
+    @apply relative h-[34px] w-[34px];
+  }
+  .logo-mark span {
+    @apply absolute inset-0 rounded-lg;
+  }
+  .logo-mark span:nth-child(1) {
+    @apply bg-cyan opacity-[.85];
+    transform: translate(-3px, -3px);
+  }
+  .logo-mark span:nth-child(2) {
+    @apply bg-amber opacity-[.85];
+    transform: translate(3px, 3px);
+  }
+  .logo-mark span:nth-child(3) {
+    @apply flex items-center justify-center bg-magenta font-mono text-[0.85rem] font-bold text-white;
+  }
+
+  /* ---------- form fields ---------- */
+  .field {
+    @apply mb-4;
+  }
+  .field label {
+    @apply mb-[6px] block text-[0.82rem] font-semibold;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    @apply w-full rounded-[10px] border-[1.5px] border-line bg-white px-[14px] py-3 transition-all duration-150;
+  }
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    @apply border-magenta shadow-[0_0_0_3px_rgba(226,62,125,.12)] outline-none;
+  }
+  .hint {
+    @apply mt-[5px] text-[0.75rem] text-muted;
+  }
+  .form-error {
+    @apply mb-4 rounded-[9px] border border-[rgba(220,38,38,.3)] bg-[rgba(220,38,38,.08)] px-[14px] py-[11px] text-[0.85rem] text-danger;
+  }
+
+  /* ---------- shell ---------- */
+  .shell {
+    @apply grid min-h-screen grid-cols-[248px_1fr] max-1000:grid-cols-1;
+  }
+  .side {
+    @apply sticky top-0 flex h-screen flex-col bg-ink px-[18px] py-[26px] text-slate-text max-1000:relative max-1000:h-auto max-1000:flex-row max-1000:items-center;
+  }
+  .side .logo {
+    @apply mb-2 px-2 text-white;
+  }
+  .side .role {
+    @apply mb-[34px] px-2 font-mono text-[0.62rem] uppercase tracking-[0.14em] text-amber;
+  }
+  .nav {
+    @apply grid flex-1 gap-1 max-1000:flex max-1000:flex-initial;
+  }
+  .nav button {
+    @apply flex w-full items-center gap-3 rounded-[10px] px-[14px] py-[11px] text-left text-[0.9rem] font-medium text-slate-text transition-all duration-150;
+  }
+  .nav button:hover {
+    @apply bg-slate-hover text-white;
+  }
+  .nav button.active {
+    @apply bg-magenta text-white;
+  }
+  .side-foot {
+    @apply border-t border-slate-line pt-4 text-[0.8rem] max-1000:ml-auto max-1000:border-none max-1000:p-0;
+  }
+  .side-foot button {
+    @apply text-slate-dim;
+  }
+  .side-foot button:hover {
+    @apply text-magenta;
+  }
+
+  .main {
+    @apply px-11 py-[38px] max-1000:p-6;
+  }
+  .head {
+    @apply mb-[30px] flex flex-wrap items-start justify-between gap-[18px];
+  }
+  .head h1 {
+    @apply font-display text-[1.7rem] font-semibold;
+  }
+  .head p {
+    @apply text-[0.9rem] text-muted;
+  }
+
+  /* ---------- stats ---------- */
+  .stat-row {
+    @apply mb-[30px] grid grid-cols-4 gap-4 max-1000:grid-cols-2;
+  }
+  .stat {
+    @apply rounded-card border border-line bg-card p-5;
+  }
+  .stat .mono {
+    @apply text-[0.65rem] uppercase tracking-[0.1em] text-muted;
+  }
+  .stat b {
+    @apply mt-[6px] block font-display text-[1.65rem] font-semibold;
+  }
+  .stat .delta {
+    @apply text-[0.74rem] font-semibold text-ok;
+  }
+  .stat .delta.neg {
+    @apply text-danger;
+  }
+
+  /* ---------- panels ---------- */
+  .panel {
+    @apply mb-6 rounded-card border border-line bg-card p-[26px];
+  }
+  .panel h2 {
+    @apply mb-[18px] flex flex-wrap items-center justify-between gap-3 font-display text-[1.15rem] font-semibold;
+  }
+
+  /* ---------- tables ---------- */
+  table {
+    @apply w-full border-collapse text-[0.88rem];
+  }
+  th {
+    @apply border-b border-line px-3 py-[10px] text-left font-mono text-[0.65rem] uppercase tracking-[0.1em] text-muted;
+  }
+  td {
+    @apply border-b border-line p-3 align-middle;
+  }
+  tr:hover td {
+    @apply bg-paper;
+  }
+
+  .badge {
+    @apply rounded-full px-[10px] py-1 font-mono text-[0.64rem] font-semibold uppercase tracking-[0.06em];
+  }
+  .badge.active {
+    @apply border border-[rgba(22,163,74,.35)] bg-[rgba(22,163,74,.1)] text-ok;
+  }
+  .badge.blocked {
+    @apply border border-[rgba(220,38,38,.3)] bg-[rgba(220,38,38,.08)] text-danger;
+  }
+  .badge.expired,
+  .badge.inactive,
+  .badge.pending_payment {
+    @apply border border-line bg-[rgba(107,114,128,.1)] text-muted;
+  }
+  .badge.grace {
+    @apply border border-[rgba(255,183,3,.5)] bg-[rgba(255,183,3,.15)] text-gold;
+  }
+  .badge.lifetime {
+    @apply border border-[rgba(255,183,3,.5)] bg-[rgba(255,183,3,.15)] text-gold;
+  }
+  .badge.monthly,
+  .badge.annual {
+    @apply border border-[rgba(18,181,203,.35)] bg-[rgba(18,181,203,.1)] text-teal;
+  }
+  .badge.none {
+    @apply border border-line bg-paper text-muted;
+  }
+
+  .avatar {
+    @apply mr-[10px] inline-flex h-[34px] w-[34px] items-center justify-center rounded-full bg-cyan align-middle text-[0.8rem] font-bold text-ink;
+  }
+  .row-actions {
+    @apply flex flex-wrap gap-[6px];
+  }
+  .limit-input {
+    @apply w-[74px] rounded-lg border-[1.5px] border-line px-[9px] py-[6px] font-mono text-[0.78rem];
+  }
+  .search {
+    @apply flex flex-wrap gap-[10px];
+  }
+  .search input,
+  .search select {
+    @apply rounded-[10px] border-[1.5px] border-line bg-white px-[14px] py-[10px];
+  }
+
+  /* ---------- workflow editor ----------
+     Deliberate fix vs the original stylesheet: there `.wf-editor` sat inside
+     a `.field`, so `.field textarea { background:#fff }` (specificity 0,1,1)
+     beat `.wf-editor { background:#0F1623 }` (0,1,0). The editor rendered
+     white while still using the dark theme's #D7E3F4 text — unreadable.
+     The compound selector below restores the intended dark editor. */
+  textarea.wf-editor,
+  .field textarea.wf-editor {
+    @apply min-h-[320px] resize-y bg-editor-bg font-mono text-[0.82rem] leading-[1.6] text-editor-fg;
+    border: 1px solid #2b3648 !important;
+  }
+  textarea.wf-editor:focus,
+  .field textarea.wf-editor:focus {
+    border-color: #12b5cb !important;
+    box-shadow: 0 0 0 3px rgba(18, 181, 203, 0.15) !important;
+  }
+  textarea.wf-editor::selection {
+    @apply bg-cyan text-ink;
+  }
+  .wf-note {
+    @apply mb-4 rounded-[10px] border border-[rgba(18,181,203,.3)] bg-[rgba(18,181,203,.08)] px-4 py-3 text-[0.84rem];
+  }
+  .wf-vars {
+    @apply mb-[14px] flex flex-wrap gap-[6px];
+  }
+  .wf-vars code {
+    @apply cursor-pointer rounded-full border border-line bg-paper px-[10px] py-1 font-mono text-[0.7rem];
+  }
+  .wf-vars code:hover {
+    @apply border-magenta text-magenta;
+  }
+
+  /* ---------- event log ---------- */
+  .log {
+    @apply grid max-h-[340px] gap-2 overflow-auto font-mono text-[0.76rem];
+  }
+  .log .line {
+    @apply flex flex-wrap items-center gap-3 rounded-[9px] border border-line bg-paper px-3 py-[9px];
+  }
+  .log .ev {
+    @apply font-bold;
+  }
+  .log .ev.grant {
+    @apply text-ok;
+  }
+  .log .ev.revoke,
+  .log .ev.suspend {
+    @apply text-danger;
+  }
+  .log .ev.info,
+  .log .ev.ignored {
+    @apply text-teal;
+  }
+  .log .t {
+    @apply ml-auto text-muted;
+  }
+
+  /* ---------- layout helpers ---------- */
+  .two {
+    @apply grid grid-cols-2 gap-6 max-1000:grid-cols-1;
+  }
+
+  /* ---------- modal ---------- */
+  .modal-bg {
+    @apply fixed inset-0 z-[200] flex items-center justify-center bg-[rgba(17,24,39,.5)] p-5;
+  }
+  .modal {
+    @apply w-full max-w-[440px] rounded-2xl bg-white p-8 shadow-card;
+  }
+  .modal h3 {
+    @apply mb-5 font-display text-[1.25rem] font-semibold;
+  }
+
+  /* ---------- async states (new: the console now talks to a real API) ---- */
+  .spinner {
+    @apply inline-block h-[15px] w-[15px] animate-spin rounded-full border-2 border-line border-t-magenta align-[-2px];
+  }
+  .empty {
+    @apply px-5 py-10 text-center text-[0.88rem] text-muted;
+  }
+}
