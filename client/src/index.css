@@ -41,6 +41,16 @@
     font-family: inherit;
     font-size: 1rem;
   }
+  /* Preflight sets `line-height: inherit` on form controls, which the
+     original stylesheet never did — that alone made every input and button
+     ~6px taller. Put them back on the browser default. */
+  button,
+  input,
+  optgroup,
+  select,
+  textarea {
+    line-height: normal;
+  }
 }
 
 @layer components {
