@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ListingPress Admin — POD Launch Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Albert+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111827;--ink-2:#1F2937;--paper:#FBF7F0;--card:#fff;--line:#E8E0D3;--muted:#6B7280;
+  --magenta:#E23E7D;--cyan:#12B5CB;--amber:#FFB703;--ok:#16A34A;--danger:#DC2626;
+  --radius:14px;--shadow:0 10px 30px rgba(17,24,39,.08);
+  --font-display:"Fraunces",serif;--font-body:"Albert Sans",sans-serif;--font-mono:"JetBrains Mono",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font-body);background:var(--paper);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,select,textarea{font-family:inherit;font-size:.95rem}
+.hidden{display:none!important}
+.mono{font-family:var(--font-mono)}
+
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:10px;font-size:.9rem;opacity:0;transition:.3s;z-index:999;display:flex;gap:8px;align-items:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:10px;font-weight:600;font-size:.9rem;transition:.16s}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-primary:hover{background:var(--magenta)}
+.btn-magenta{background:var(--magenta);color:#fff}
+.btn-magenta:hover{background:var(--ink)}
+.btn-ghost{border:1.5px solid var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--ink)}
+.btn-sm{padding:6px 12px;font-size:.76rem;border-radius:8px}
+.btn-danger{background:rgba(220,38,38,.09);color:var(--danger)}
+.btn-danger:hover{background:var(--danger);color:#fff}
+.btn-block{width:100%}
+
+/* login gate */
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.gate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:44px;width:100%;max-width:400px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:1.15rem}
+.logo-mark{width:34px;height:34px;position:relative}
+.logo-mark span{position:absolute;inset:0;border-radius:8px}
+.logo-mark span:nth-child(1){background:var(--cyan);transform:translate(-3px,-3px);opacity:.85}
+.logo-mark span:nth-child(2){background:var(--amber);transform:translate(3px,3px);opacity:.85}
+.logo-mark span:nth-child(3){background:var(--magenta);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-mono);font-size:.85rem;font-weight:700}
+.gate-card h1{font-family:var(--font-display);font-size:1.55rem;font-weight:600;margin:22px 0 4px}
+.gate-card .sub{color:var(--muted);font-size:.9rem;margin-bottom:26px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:.82rem;font-weight:600;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;transition:.15s}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--magenta);box-shadow:0 0 0 3px rgba(226,62,125,.12)}
+.hint{font-size:.75rem;color:var(--muted);margin-top:5px}
+
+/* shell */
+.shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+.side{background:var(--ink);color:#C7CDD8;padding:26px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.side .logo{color:#fff;margin-bottom:8px;padding:0 8px}
+.side .role{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);padding:0 8px;margin-bottom:34px}
+.nav{display:grid;gap:4px;flex:1}
+.nav button{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;color:#C7CDD8;font-size:.9rem;font-weight:500;text-align:left;width:100%;transition:.15s}
+.nav button:hover{background:#243044;color:#fff}
+.nav button.active{background:var(--magenta);color:#fff}
+.side-foot{border-top:1px solid #2B3648;padding-top:16px;font-size:.8rem}
+.side-foot button{color:#9CA3AF}
+.side-foot button:hover{color:var(--magenta)}
+
+.main{padding:38px 44px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:30px}
+.head h1{font-family:var(--font-display);font-size:1.7rem;font-weight:600}
+.head p{color:var(--muted);font-size:.9rem}
+
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:30px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.stat .mono{font-size:.65rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.stat b{font-family:var(--font-display);font-size:1.65rem;font-weight:600;display:block;margin-top:6px}
+.stat .delta{font-size:.74rem;color:var(--ok);font-weight:600}
+.stat .delta.neg{color:var(--danger)}
+@media(max-width:1000px){.stat-row{grid-template-columns:1fr 1fr}}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px;margin-bottom:24px}
+.panel h2{font-family:var(--font-display);font-size:1.15rem;font-weight:600;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{text-align:left;font-family:var(--font-mono);font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:var(--paper)}
+.badge{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;font-weight:600}
+.badge.active{background:rgba(22,163,74,.1);color:var(--ok);border:1px solid rgba(22,163,74,.35)}
+.badge.blocked{background:rgba(220,38,38,.08);color:var(--danger);border:1px solid rgba(220,38,38,.3)}
+.badge.expired{background:rgba(107,114,128,.1);color:var(--muted);border:1px solid var(--line)}
+.badge.lifetime{background:rgba(255,183,3,.15);color:#946A00;border:1px solid rgba(255,183,3,.5)}
+.badge.monthly,.badge.annual{background:rgba(18,181,203,.1);color:#0B7E8E;border:1px solid rgba(18,181,203,.35)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--cyan);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;margin-right:10px;vertical-align:middle}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.limit-input{width:74px;padding:6px 9px;border:1.5px solid var(--line);border-radius:8px;font-family:var(--font-mono);font-size:.78rem}
+.search{display:flex;gap:10px;flex-wrap:wrap}
+.search input,.search select{padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+
+.wf-editor{font-family:var(--font-mono);font-size:.82rem;line-height:1.6;min-height:320px;resize:vertical;background:#0F1623;color:#D7E3F4;border:1px solid #2B3648!important}
+.wf-editor:focus{border-color:var(--cyan)!important;box-shadow:0 0 0 3px rgba(18,181,203,.15)!important}
+.wf-note{background:rgba(18,181,203,.08);border:1px solid rgba(18,181,203,.3);border-radius:10px;padding:12px 16px;font-size:.84rem;margin-bottom:16px}
+.wf-vars{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.wf-vars code{font-family:var(--font-mono);font-size:.7rem;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:4px 10px;cursor:pointer}
+.wf-vars code:hover{border-color:var(--magenta);color:var(--magenta)}
+
+.log{font-family:var(--font-mono);font-size:.76rem;display:grid;gap:8px;max-height:340px;overflow:auto}
+.log .line{display:flex;gap:12px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);align-items:center;flex-wrap:wrap}
+.log .ev{font-weight:700}
+.log .ev.grant{color:var(--ok)}
+.log .ev.revoke{color:var(--danger)}
+.log .ev.info{color:#0B7E8E}
+.log .t{color:var(--muted);margin-left:auto}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:1000px){.two{grid-template-columns:1fr}.shell{grid-template-columns:1fr}.side{position:relative;height:auto;flex-direction:row;align-items:center}.nav{display:flex;flex:unset}.side-foot{border:none;padding:0;margin-left:auto}.main{padding:24px}}
+.modal-bg{position:fixed;inset:0;background:rgba(17,24,39,.5);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal{background:#fff;border-radius:16px;padding:32px;width:100%;max-width:440px;box-shadow:var(--shadow)}
+.modal h3{font-family:var(--font-display);font-size:1.25rem;font-weight:600;margin-bottom:20px}
+</style>
+</head>
+<body>
+
+<div id="toast"><span class="dot"></span><span id="toast-msg">Saved</span></div>
+
+<!-- ============ ADMIN LOGIN GATE ============ -->
+<div id="gate" class="gate">
+  <div class="gate-card">
+    <div class="logo">
+      <span class="logo-mark"><span></span><span></span><span>LP</span></span>
+      ListingPress <span class="mono" style="font-size:.6rem;color:var(--amber);letter-spacing:.12em">ADMIN</span>
+    </div>
+    <h1>Admin sign in</h1>
+    <p class="sub">Restricted area — POD Launch Pro staff only.</p>
+    <form id="gate-form">
+      <div class="field">
+        <label for="ga-email">Email</label>
+        <input type="email" id="ga-email" value="admin@podlaunchpro.com" required>
+      </div>
+      <div class="field">
+        <label for="ga-pass">Password</label>
+        <input type="password" id="ga-pass" placeholder="••••••••" required>
+        <div class="hint">Demo: any password works.</div>
+      </div>
+      <button class="btn btn-magenta btn-block" type="submit">Sign in →</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ ADMIN SHELL ============ -->
+<div id="shell" class="shell hidden">
+  <aside class="side">
+    <div class="logo">
+      <span class="logo-mark"><span></span><span></span><span>LP</span></span>
+      ListingPress
+    </div>
+    <div class="role">Admin console</div>
+    <nav class="nav">
+      <button class="active" data-tab="overview" onclick="tab('overview')">📊 Overview</button>
+      <button data-tab="users" onclick="tab('users')">👥 Users</button>
+      <button data-tab="workflow" onclick="tab('workflow')">🧠 Workflow</button>
+      <button data-tab="webhooks" onclick="tab('webhooks')">🔔 Systeme.io log</button>
+      <button data-tab="settings" onclick="tab('settings')">⚙️ Settings</button>
+    </nav>
+    <div class="side-foot">
+      <b style="color:#fff;display:block;font-size:.84rem">Nigel W.</b>
+      <button onclick="logout()">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- TAB overview -->
+    <div id="tab-overview">
+      <div class="head">
+        <div><h1>Overview</h1><p>What's happening across ListingPress right now.</p></div>
+        <span class="mono" style="font-size:.68rem;color:var(--muted)" id="now"></span>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><span class="mono">Active members</span><b>212</b><span class="delta">▲ 14 this month</span></div>
+        <div class="stat"><span class="mono">Lifetime members</span><b>87</b><span class="delta">▲ 5 this month</span></div>
+        <div class="stat"><span class="mono">Listings this month</span><b>3,482</b><span class="delta">▲ 22% vs June</span></div>
+        <div class="stat"><span class="mono">Est. OpenAI spend</span><b>$127.40</b><span class="delta neg">▲ $18 vs June</span></div>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h2>Most active members (30d)</h2>
+          <table>
+            <thead><tr><th>Member</th><th>Plan</th><th>Listings</th></tr></thead>
+            <tbody>
+              <tr><td><span class="avatar">H</span>Hannah R.</td><td><span class="badge lifetime">Lifetime</span></td><td class="mono">184</td></tr>
+              <tr><td><span class="avatar">M</span>Marcus T.</td><td><span class="badge annual">Annual</span></td><td class="mono">96</td></tr>
+              <tr><td><span class="avatar">E</span>Elif K.</td><td><span class="badge lifetime">Lifetime</span></td><td class="mono">88</td></tr>
+              <tr><td><span class="avatar">S</span>Sofia M.</td><td><span class="badge monthly">Monthly</span></td><td class="mono">47</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h2>Data retention <span class="badge active">automated</span></h2>
+          <table>
+            <thead><tr><th>Rule</th><th>Status</th><th>Last run</th></tr></thead>
+            <tbody>
+              <tr><td>Delete listings &gt; 7 days</td><td><span class="badge active">on</span></td><td class="mono">02:00 UTC</td></tr>
+              <tr><td>Delete images &gt; 24 hours</td><td><span class="badge active">on</span></td><td class="mono">02:00 UTC</td></tr>
+              <tr><td>Purge failed uploads</td><td><span class="badge active">on</span></td><td class="mono">02:00 UTC</td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:.8rem;color:var(--muted);margin-top:14px">Cleanup ran successfully. 41 listings and 129 images removed in the last cycle.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB users -->
+    <div id="tab-users" class="hidden">
+      <div class="head">
+        <div><h1>Users</h1><p>Add, block or remove members and adjust monthly limits.</p></div>
+        <button class="btn btn-magenta" onclick="openAdd()">+ Add user</button>
+      </div>
+      <div class="panel">
+        <h2>
+          All members
+          <span class="search">
+            <input id="q" placeholder="Search name or email…" oninput="renderUsers()">
+            <select id="f-status" onchange="renderUsers()">
+              <option value="">All statuses</option><option>active</option><option>blocked</option><option>expired</option>
+            </select>
+          </span>
+        </h2>
+        <table>
+          <thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Used / limit (mo)</th><th>Joined</th><th>Actions</th></tr></thead>
+          <tbody id="users-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB workflow -->
+    <div id="tab-workflow" class="hidden">
+      <div class="head">
+        <div><h1>Hidden workflow</h1><p>Edit the AI instructions yourself — no developer needed. Runs server-side only.</p></div>
+        <span class="mono" style="font-size:.68rem;color:var(--muted)">v14 · last saved 2 days ago</span>
+      </div>
+      <div class="panel">
+        <div class="wf-note">🔒 This prompt is stored in the database and executed on the server. Members never see it — not in the browser, page source, or API responses.</div>
+        <p style="font-size:.82rem;color:var(--muted);margin-bottom:8px">Click a variable to insert it at the cursor:</p>
+        <div class="wf-vars">
+          <code onclick="insertVar('{{product_type}}')">{{product_type}}</code>
+          <code onclick="insertVar('{{size}}')">{{size}}</code>
+          <code onclick="insertVar('{{material}}')">{{material}}</code>
+          <code onclick="insertVar('{{colors}}')">{{colors}}</code>
+          <code onclick="insertVar('{{variants}}')">{{variants}}</code>
+          <code onclick="insertVar('{{image_analysis}}')">{{image_analysis}}</code>
+        </div>
+        <div class="field">
+          <textarea id="wf" class="wf-editor">You are an expert Etsy SEO copywriter for print-on-demand products.
+
+INPUT
+- Product type: {{product_type}}
+- Size/capacity: {{size}}
+- Material: {{material}}
+- Colours: {{colors}}
+- Available variants: {{variants}}
+- What the mockup shows: {{image_analysis}}
+
+OUTPUT — return strict JSON with keys: title, description, tags, meta_description, alt_text.
+
+RULES
+1. Title: max 140 chars, front-load the strongest buyer keyword, separate phrases with " | ".
+2. Description: warm, benefit-led, with sections WHY YOU'LL LOVE IT, PERFECT FOR, CARE, SHIPPING. Use the material and variants naturally.
+3. Tags: exactly 13, each under 20 characters, lowercase, mix of long-tail and broad, no repeats of single words alone.
+4. Meta description: max 158 chars, includes product type + one benefit + call to action.
+5. Alt text: one sentence describing the image factually for accessibility.
+6. Never mention AI, never invent materials or sizes not provided.</textarea>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn btn-magenta" onclick="saveWf()">Save workflow</button>
+          <button class="btn btn-ghost" onclick="toast('Test generation queued — check Overview in ~20s (demo)')">Run test generation</button>
+          <button class="btn btn-ghost" onclick="toast('Restored v13 (demo)')">Restore previous version</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB webhooks -->
+    <div id="tab-webhooks" class="hidden">
+      <div class="head">
+        <div><h1>Systeme.io events</h1><p>Live log of membership webhooks. Access updates automatically — nothing to do here.</p></div>
+        <span class="badge active">webhook healthy</span>
+      </div>
+      <div class="panel">
+        <h2>Recent events</h2>
+        <div class="log">
+          <div class="line"><span class="ev grant">GRANT</span> sale.completed · sofia.m@gmail.com · plan=monthly <span class="t">today 14:22</span></div>
+          <div class="line"><span class="ev grant">GRANT</span> sale.completed · d.okafor@yahoo.com · plan=lifetime → flagged permanent <span class="t">today 11:03</span></div>
+          <div class="line"><span class="ev revoke">REVOKE</span> subscription.cancelled · tom.b@outlook.com <span class="t">yesterday 19:41</span></div>
+          <div class="line"><span class="ev revoke">SUSPEND</span> payment.failed · k.yilmaz@gmail.com · grace period 3d started <span class="t">yesterday 08:15</span></div>
+          <div class="line"><span class="ev grant">RESTORE</span> payment.recovered · k.yilmaz@gmail.com <span class="t">yesterday 09:02</span></div>
+          <div class="line"><span class="ev info">INFO</span> webhook signature verified · 200 OK <span class="t">yesterday 09:02</span></div>
+          <div class="line"><span class="ev revoke">REVOKE</span> subscription.expired · anna.w@gmail.com · annual not renewed <span class="t">Jul 19 23:59</span></div>
+          <div class="line"><span class="ev grant">GRANT</span> sale.completed · marcus.t@gmail.com · plan=annual <span class="t">Jul 18 16:30</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Webhook endpoint</h2>
+        <div class="field">
+          <label>Paste this URL into Systeme.io → Settings → Webhooks</label>
+          <input readonly value="https://api.listingpress.app/api/webhooks/systeme" onclick="this.select();toast('Webhook URL copied')">
+        </div>
+        <div class="field">
+          <label>Signing secret</label>
+          <input readonly type="password" value="whsec_demo_9f2k1x">
+          <div class="hint">Used to verify each event really came from Systeme.io.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB settings -->
+    <div id="tab-settings" class="hidden">
+      <div class="head"><div><h1>Settings</h1><p>Global limits and retention rules.</p></div></div>
+      <div class="two">
+        <div class="panel">
+          <h2>Default monthly limits</h2>
+          <div class="field"><label>Monthly plan — listings / month</label><input type="number" value="50" id="s-monthly"></div>
+          <div class="field"><label>Annual plan — listings / month</label><input type="number" value="100" id="s-annual"></div>
+          <div class="field"><label>Lifetime plan — listings / month</label><input value="Unlimited" disabled></div>
+          <div class="hint" style="margin-bottom:16px">Per-user overrides are set in the Users tab and win over these defaults. Limits reset on the 1st.</div>
+          <button class="btn btn-magenta" onclick="toast('Default limits saved')">Save limits</button>
+        </div>
+        <div class="panel">
+          <h2>Data retention</h2>
+          <div class="field"><label>Delete generated listings after (days)</label><input type="number" value="7"></div>
+          <div class="field"><label>Delete uploaded images after (hours, max)</label><input type="number" value="24"></div>
+          <div class="hint" style="margin-bottom:16px">Images are always deleted immediately after processing; this is the hard ceiling.</div>
+          <button class="btn btn-magenta" onclick="toast('Retention rules saved')">Save retention</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- add user modal -->
+<div id="modal" class="modal-bg hidden" onclick="if(event.target===this)closeAdd()">
+  <div class="modal">
+    <h3>Add user manually</h3>
+    <div class="field"><label>Full name</label><input id="m-name" placeholder="Jane Seller"></div>
+    <div class="field"><label>Email</label><input id="m-email" type="email" placeholder="jane@example.com"></div>
+    <div class="field"><label>Plan</label>
+      <select id="m-plan"><option value="monthly">Monthly</option><option value="annual">Annual</option><option value="lifetime">Lifetime</option></select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-magenta" style="flex:1" onclick="addUser()">Add & send invite</button>
+      <button class="btn btn-ghost" onclick="closeAdd()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ demo state ============ */
+let users=[
+  {id:1,name:'Hannah R.',email:'hannah.r@gmail.com',plan:'lifetime',status:'active',used:184,limit:null,joined:'2025-11-02'},
+  {id:2,name:'Marcus T.',email:'marcus.t@gmail.com',plan:'annual',status:'active',used:96,limit:100,joined:'2026-01-14'},
+  {id:3,name:'Elif K.',email:'elif.k@web.de',plan:'lifetime',status:'active',used:88,limit:null,joined:'2025-12-08'},
+  {id:4,name:'Sofia M.',email:'sofia.m@gmail.com',plan:'monthly',status:'active',used:47,limit:50,joined:'2026-07-22'},
+  {id:5,name:'Tom B.',email:'tom.b@outlook.com',plan:'monthly',status:'expired',used:0,limit:50,joined:'2026-03-30'},
+  {id:6,name:'Kaan Y.',email:'k.yilmaz@gmail.com',plan:'monthly',status:'active',used:31,limit:50,joined:'2026-05-11'},
+  {id:7,name:'Priya S.',email:'priya.s@gmail.com',plan:'annual',status:'blocked',used:12,limit:100,joined:'2026-02-19'},
+  {id:8,name:'Diego F.',email:'d.fernandez@gmail.com',plan:'monthly',status:'active',used:22,limit:50,joined:'2026-06-27'},
+];
+
+/* ============ helpers ============ */
+let toastTimer;
+function toast(m){const t=document.getElementById('toast');document.getElementById('toast-msg').textContent=m;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ============ gate ============ */
+document.getElementById('gate-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  document.getElementById('gate').classList.add('hidden');
+  document.getElementById('shell').classList.remove('hidden');
+  document.getElementById('now').textContent=new Date().toLocaleString();
+  renderUsers();
+});
+function logout(){document.getElementById('shell').classList.add('hidden');document.getElementById('gate').classList.remove('hidden')}
+
+/* ============ tabs ============ */
+function tab(t){
+  ['overview','users','workflow','webhooks','settings'].forEach(x=>document.getElementById('tab-'+x).classList.toggle('hidden',x!==t));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+}
+
+/* ============ users ============ */
+function renderUsers(){
+  const q=(document.getElementById('q').value||'').toLowerCase();
+  const fs=document.getElementById('f-status').value;
+  const body=document.getElementById('users-body');
+  body.innerHTML=users
+    .filter(u=>(!q||u.name.toLowerCase().includes(q)||u.email.toLowerCase().includes(q))&&(!fs||u.status===fs))
+    .map(u=>`<tr>
+      <td><span class="avatar">${u.name[0]}</span><b>${u.name}</b><br><span style="color:var(--muted);font-size:.78rem;margin-left:44px">${u.email}</span></td>
+      <td><span class="badge ${u.plan}">${u.plan}</span></td>
+      <td><span class="badge ${u.status}">${u.status}</span></td>
+      <td class="mono">${u.used} / ${u.plan==='lifetime'?'∞':`<input class="limit-input" value="${u.limit}" onchange="setLimit(${u.id},this.value)">`}</td>
+      <td class="mono" style="font-size:.76rem">${u.joined}</td>
+      <td><div class="row-actions">
+        ${u.status==='blocked'
+          ?`<button class="btn btn-sm btn-ghost" onclick="unblock(${u.id})">Unblock</button>`
+          :`<button class="btn btn-sm btn-ghost" onclick="block(${u.id})">Block</button>`}
+        <button class="btn btn-sm btn-danger" onclick="removeUser(${u.id})">Remove</button>
+      </div></td>
+    </tr>`).join('');
+}
+function setLimit(id,v){const u=users.find(x=>x.id===id);u.limit=parseInt(v)||u.limit;toast(`${u.name}'s limit set to ${u.limit}/mo`)}
+function block(id){const u=users.find(x=>x.id===id);u.status='blocked';renderUsers();toast(`${u.name} blocked — access revoked`)}
+function unblock(id){const u=users.find(x=>x.id===id);u.status='active';renderUsers();toast(`${u.name} unblocked`)}
+function removeUser(id){const u=users.find(x=>x.id===id);if(confirm(`Remove ${u.name}? Their account and history will be deleted.`)){users=users.filter(x=>x.id!==id);renderUsers();toast(`${u.name} removed`)}}
+function openAdd(){document.getElementById('modal').classList.remove('hidden')}
+function closeAdd(){document.getElementById('modal').classList.add('hidden')}
+function addUser(){
+  const name=document.getElementById('m-name').value.trim(),email=document.getElementById('m-email').value.trim(),plan=document.getElementById('m-plan').value;
+  if(!name||!email){toast('Name and email are required');return}
+  users.unshift({id:Date.now(),name,email,plan,status:'active',used:0,limit:plan==='monthly'?50:plan==='annual'?100:null,joined:new Date().toISOString().slice(0,10)});
+  closeAdd();renderUsers();toast(`${name} added — invite email sent`);
+  document.getElementById('m-name').value='';document.getElementById('m-email').value='';
+}
+
+/* ============ workflow ============ */
+function insertVar(v){
+  const ta=document.getElementById('wf');
+  const s=ta.selectionStart,e=ta.selectionEnd;
+  ta.value=ta.value.slice(0,s)+v+ta.value.slice(e);
+  ta.focus();ta.selectionStart=ta.selectionEnd=s+v.length;
+}
+function saveWf(){toast('Workflow saved — live for the next generation')}
+</script>
+</body>
+</html>

@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ListingPress — AI Etsy Listings by POD Launch Pro</title>
+<meta name="description" content="Turn a product mockup into a complete, SEO-ready Etsy listing in under 60 seconds. Members-only AI tool by POD Launch Pro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Albert+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111827;
+  --ink-2:#1F2937;
+  --paper:#FBF7F0;
+  --card:#FFFFFF;
+  --line:#E8E0D3;
+  --muted:#6B7280;
+  --magenta:#E23E7D;
+  --cyan:#12B5CB;
+  --amber:#FFB703;
+  --ok:#16A34A;
+  --danger:#DC2626;
+  --radius:14px;
+  --shadow:0 10px 30px rgba(17,24,39,.08);
+  --font-display:"Fraunces",serif;
+  --font-body:"Albert Sans",sans-serif;
+  --font-mono:"JetBrains Mono",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--paper);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,select,textarea{font-family:inherit;font-size:1rem}
+
+/* ---------- utilities ---------- */
+.container{max-width:1180px;margin:0 auto;padding:0 24px}
+.eyebrow{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--magenta);display:flex;align-items:center;gap:8px;font-weight:500}
+.eyebrow::before{content:"◉";color:var(--cyan);font-size:.8rem}
+.section{padding:96px 0}
+.section-head{max-width:640px;margin-bottom:56px}
+.section-head h2{font-family:var(--font-display);font-size:clamp(1.9rem,3.5vw,2.6rem);font-weight:600;line-height:1.15;margin:14px 0 12px}
+.section-head p{color:var(--muted);font-size:1.05rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 26px;border-radius:11px;font-weight:600;font-size:.95rem;transition:.18s;position:relative}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-primary:hover{background:var(--magenta);transform:translateY(-1px);box-shadow:4px 4px 0 rgba(18,181,203,.35)}
+.btn-ghost{border:1.5px solid var(--ink);color:var(--ink)}
+.btn-ghost:hover{background:var(--ink);color:#fff}
+.btn-magenta{background:var(--magenta);color:#fff}
+.btn-magenta:hover{background:var(--ink);box-shadow:4px 4px 0 rgba(255,183,3,.5)}
+.btn-block{width:100%}
+.mono{font-family:var(--font-mono)}
+.hidden{display:none!important}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:10px;font-size:.9rem;opacity:0;transition:.3s;z-index:999;box-shadow:var(--shadow);display:flex;gap:8px;align-items:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+
+/* ---------- nav ---------- */
+.nav{position:sticky;top:0;z-index:100;background:rgba(251,247,240,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;height:72px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:1.18rem}
+.logo-mark{width:34px;height:34px;position:relative}
+.logo-mark span{position:absolute;inset:0;border-radius:8px}
+.logo-mark span:nth-child(1){background:var(--cyan);transform:translate(-3px,-3px);opacity:.85}
+.logo-mark span:nth-child(2){background:var(--amber);transform:translate(3px,3px);opacity:.85}
+.logo-mark span:nth-child(3){background:var(--magenta);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-mono);font-size:.85rem;font-weight:700}
+.nav-links{display:flex;gap:32px;font-size:.93rem;font-weight:500}
+.nav-links a:hover{color:var(--magenta)}
+.nav-cta{display:flex;gap:12px;align-items:center}
+.nav-cta .btn{padding:10px 20px}
+@media(max-width:900px){.nav-links{display:none}}
+
+/* ---------- hero ---------- */
+.hero{padding:88px 0 72px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;top:-120px;right:-120px;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle,rgba(18,181,203,.14),transparent 65%)}
+.hero::after{content:"";position:absolute;bottom:-160px;left:-100px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(226,62,125,.12),transparent 65%)}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:64px;align-items:center;position:relative;z-index:1}
+.hero h1{font-family:var(--font-display);font-size:clamp(2.4rem,5vw,3.6rem);font-weight:600;line-height:1.08;letter-spacing:-.01em;margin:20px 0 22px}
+.hero h1 em{font-style:normal;color:var(--magenta);position:relative;white-space:nowrap}
+.hero h1 em::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:12px;background:rgba(255,183,3,.45);z-index:-1;border-radius:3px}
+.hero p.lede{font-size:1.13rem;color:var(--muted);max-width:520px;margin-bottom:34px}
+.hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:36px}
+.hero-trust{display:flex;gap:26px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.hero-trust b{display:block;font-family:var(--font-display);font-size:1.35rem;color:var(--ink);font-weight:600}
+/* demo card */
+.demo-stack{position:relative}
+.demo-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.demo-card + .demo-card{margin-top:18px}
+.demo-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font-family:var(--font-mono);font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.demo-bar .dots{display:flex;gap:5px}
+.demo-bar .dots i{width:9px;height:9px;border-radius:50%}
+.demo-bar .dots i:nth-child(1){background:var(--magenta)}.demo-bar .dots i:nth-child(2){background:var(--amber)}.demo-bar .dots i:nth-child(3){background:var(--cyan)}
+.demo-upload{display:flex;gap:16px;padding:18px}
+.demo-upload img{width:92px;height:92px;object-fit:cover;border-radius:10px}
+.demo-upload .meta{font-size:.85rem;color:var(--muted)}
+.demo-upload .meta b{color:var(--ink);display:block;margin-bottom:4px;font-size:.95rem}
+.demo-upload .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-family:var(--font-mono);font-size:.68rem;background:var(--paper);border:1px solid var(--line);padding:3px 9px;border-radius:99px}
+.demo-arrow{display:flex;justify-content:center;margin:-6px 0;position:relative;z-index:2}
+.demo-arrow span{background:var(--ink);color:#fff;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:3px 3px 0 rgba(226,62,125,.4)}
+.demo-out{padding:18px}
+.demo-out .gen-title{font-weight:600;font-size:.96rem;min-height:44px;line-height:1.45}
+.demo-out .gen-title .cursor{display:inline-block;width:8px;height:16px;background:var(--magenta);animation:blink 1s infinite;vertical-align:-2px}
+@keyframes blink{50%{opacity:0}}
+.demo-out .tags{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.demo-out .tags .chip{background:rgba(18,181,203,.1);border-color:rgba(18,181,203,.35);color:#0B7E8E;opacity:0;transform:scale(.7);animation:stamp .3s forwards}
+@keyframes stamp{to{opacity:1;transform:scale(1)}}
+.copy-row{display:flex;gap:8px}
+.copy-mini{font-family:var(--font-mono);font-size:.7rem;border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--muted);transition:.15s}
+.copy-mini:hover{border-color:var(--magenta);color:var(--magenta)}
+@media(max-width:940px){.hero-grid{grid-template-columns:1fr;gap:48px}}
+
+/* ---------- marquee strip ---------- */
+.strip{background:var(--ink);color:#fff;padding:16px 0;overflow:hidden}
+.strip-track{display:flex;gap:48px;white-space:nowrap;font-family:var(--font-mono);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;animation:scroll 28s linear infinite;width:max-content}
+.strip-track span{display:flex;align-items:center;gap:12px;opacity:.85}
+.strip-track span::after{content:"✦";color:var(--amber)}
+@keyframes scroll{to{transform:translateX(-50%)}}
+
+/* ---------- how it works ---------- */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:30px;position:relative;transition:.2s}
+.step:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.step .num{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);letter-spacing:.1em}
+.step .icon{width:52px;height:52px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin:16px 0 18px}
+.step:nth-child(1) .icon{background:rgba(226,62,125,.12)}
+.step:nth-child(2) .icon{background:rgba(255,183,3,.18)}
+.step:nth-child(3) .icon{background:rgba(18,181,203,.13)}
+.step h3{font-family:var(--font-display);font-size:1.25rem;font-weight:600;margin-bottom:8px}
+.step p{color:var(--muted);font-size:.95rem}
+@media(max-width:860px){.steps{grid-template-columns:1fr}}
+
+/* ---------- output preview ---------- */
+.preview{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.preview img.shot{border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.check-list{list-style:none;margin-top:26px;display:grid;gap:14px}
+.check-list li{display:flex;gap:12px;align-items:flex-start;font-size:.98rem}
+.check-list li b{font-weight:600}
+.check-list .tick{color:var(--ok);font-weight:700;margin-top:1px}
+@media(max-width:900px){.preview-grid{grid-template-columns:1fr}}
+
+/* ---------- security (ink section) ---------- */
+.security{background:var(--ink);color:#fff}
+.security .section-head h2{color:#fff}
+.security .section-head p{color:#9CA3AF}
+.sec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.sec-card{border:1px solid #2B3648;border-radius:var(--radius);padding:26px;background:var(--ink-2);transition:.2s}
+.sec-card:hover{border-color:var(--cyan)}
+.sec-card .mono{font-size:.7rem;color:var(--cyan);letter-spacing:.1em;text-transform:uppercase}
+.sec-card h3{font-family:var(--font-display);font-size:1.08rem;margin:12px 0 8px;font-weight:600}
+.sec-card p{font-size:.88rem;color:#9CA3AF}
+@media(max-width:960px){.sec-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.sec-grid{grid-template-columns:1fr}}
+
+/* ---------- gallery ---------- */
+.gallery-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.gallery-grid figure{border-radius:var(--radius);overflow:hidden;position:relative;border:1px solid var(--line)}
+.gallery-grid img{height:230px;width:100%;object-fit:cover;transition:.4s}
+.gallery-grid figure:hover img{transform:scale(1.06)}
+.gallery-grid figcaption{position:absolute;bottom:0;left:0;right:0;padding:10px 14px;background:linear-gradient(transparent,rgba(17,24,39,.85));color:#fff;font-family:var(--font-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase}
+@media(max-width:860px){.gallery-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- pricing ---------- */
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+.price-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:34px;display:flex;flex-direction:column;position:relative;transition:.2s}
+.price-card:hover{transform:translateY(-5px);box-shadow:var(--shadow)}
+.price-card.featured{background:var(--ink);color:#fff;border-color:var(--ink)}
+.price-card.featured .price-note,.price-card.featured .feat li{color:#C7CDD8}
+.price-badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--amber);color:var(--ink);font-family:var(--font-mono);font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:5px 14px;border-radius:99px}
+.price-name{font-family:var(--font-mono);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--magenta)}
+.price-amount{font-family:var(--font-display);font-size:2.7rem;font-weight:600;margin:14px 0 2px}
+.price-amount small{font-size:1rem;font-family:var(--font-body);font-weight:500;color:var(--muted)}
+.price-card.featured .price-amount small{color:#9CA3AF}
+.price-note{font-size:.88rem;color:var(--muted);margin-bottom:22px}
+.feat{list-style:none;display:grid;gap:11px;margin-bottom:28px;font-size:.92rem;flex:1}
+.feat li{display:flex;gap:10px}
+.feat .tick{color:var(--cyan);font-weight:700}
+@media(max-width:920px){.pricing-grid{grid-template-columns:1fr;max-width:440px;margin:0 auto}}
+
+/* ---------- testimonials ---------- */
+.quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.quote{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+.quote .stars{color:var(--amber);letter-spacing:2px;margin-bottom:14px}
+.quote p{font-size:.95rem;margin-bottom:20px}
+.quote .who{display:flex;gap:12px;align-items:center}
+.quote .who img{width:42px;height:42px;border-radius:50%;object-fit:cover}
+.quote .who b{display:block;font-size:.9rem}
+.quote .who span{font-size:.78rem;color:var(--muted)}
+@media(max-width:860px){.quotes{grid-template-columns:1fr}}
+
+/* ---------- faq ---------- */
+.faq{max-width:760px;margin:0 auto}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-bottom:12px}
+.faq summary{font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.faq summary::after{content:"+";font-family:var(--font-mono);color:var(--magenta);font-size:1.2rem;transition:.2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin-top:12px;color:var(--muted);font-size:.95rem}
+
+/* ---------- big cta ---------- */
+.big-cta{background:linear-gradient(135deg,var(--magenta),#B32B62 55%,#8E2450);border-radius:22px;color:#fff;padding:72px 48px;text-align:center;position:relative;overflow:hidden}
+.big-cta::before{content:"◉ ◉ ◉";position:absolute;top:22px;left:28px;font-family:var(--font-mono);opacity:.35;letter-spacing:8px}
+.big-cta h2{font-family:var(--font-display);font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:600;margin-bottom:14px}
+.big-cta p{opacity:.9;max-width:520px;margin:0 auto 30px}
+.big-cta .btn{background:#fff;color:var(--ink)}
+.big-cta .btn:hover{background:var(--amber);box-shadow:none}
+
+/* ---------- footer ---------- */
+footer{background:var(--ink);color:#C7CDD8;margin-top:96px}
+.foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;padding:72px 0 48px}
+.foot-grid h4{color:#fff;font-size:.82rem;font-family:var(--font-mono);letter-spacing:.12em;text-transform:uppercase;margin-bottom:18px}
+.foot-grid ul{list-style:none;display:grid;gap:11px;font-size:.9rem}
+.foot-grid a:hover{color:var(--cyan)}
+.foot-brand p{font-size:.9rem;max-width:300px;margin-top:16px;color:#9CA3AF}
+.foot-bottom{border-top:1px solid #2B3648;padding:22px 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:.8rem;color:#9CA3AF}
+.foot-social{display:flex;gap:16px}
+@media(max-width:860px){.foot-grid{grid-template-columns:1fr 1fr}}
+
+/* ---------- auth views ---------- */
+.auth-wrap{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
+.auth-side{background:var(--ink);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.auth-side::after{content:"";position:absolute;bottom:-140px;right:-140px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(226,62,125,.25),transparent 65%)}
+.auth-side blockquote{font-family:var(--font-display);font-size:1.5rem;font-weight:500;line-height:1.4;max-width:420px;position:relative;z-index:1}
+.auth-side .who{margin-top:22px;font-size:.85rem;color:#9CA3AF}
+.auth-form-col{display:flex;align-items:center;justify-content:center;padding:48px 24px}
+.auth-card{width:100%;max-width:420px}
+.auth-card h1{font-family:var(--font-display);font-size:1.9rem;font-weight:600;margin:26px 0 6px}
+.auth-card .sub{color:var(--muted);font-size:.95rem;margin-bottom:30px}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:.84rem;font-weight:600;margin-bottom:7px}
+.field input,.field select{width:100%;padding:13px 15px;border:1.5px solid var(--line);border-radius:10px;background:#fff;transition:.15s}
+.field input:focus,.field select:focus{outline:none;border-color:var(--magenta);box-shadow:0 0 0 3px rgba(226,62,125,.12)}
+.field .hint{font-size:.76rem;color:var(--muted);margin-top:5px}
+.auth-alt{text-align:center;font-size:.88rem;color:var(--muted);margin-top:22px}
+.auth-alt a{color:var(--magenta);font-weight:600}
+.form-error{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.3);color:var(--danger);font-size:.85rem;border-radius:9px;padding:11px 14px;margin-bottom:16px}
+@media(max-width:880px){.auth-wrap{grid-template-columns:1fr}.auth-side{display:none}}
+
+/* ---------- dashboard ---------- */
+.dash{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.dash-side{background:var(--ink);color:#C7CDD8;padding:26px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.dash-side .logo{color:#fff;margin-bottom:38px;padding:0 8px}
+.dash-nav{display:grid;gap:4px;flex:1}
+.dash-nav button{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;color:#C7CDD8;font-size:.92rem;font-weight:500;text-align:left;width:100%;transition:.15s}
+.dash-nav button:hover{background:#243044;color:#fff}
+.dash-nav button.active{background:var(--magenta);color:#fff}
+.dash-user{border-top:1px solid #2B3648;padding-top:18px;display:flex;gap:12px;align-items:center;font-size:.85rem}
+.dash-user .avatar{width:38px;height:38px;border-radius:50%;background:var(--cyan);display:flex;align-items:center;justify-content:center;color:var(--ink);font-weight:700}
+.dash-user b{color:#fff;display:block;font-size:.86rem}
+.dash-user button{color:#9CA3AF;font-size:.75rem}
+.dash-user button:hover{color:var(--magenta)}
+.dash-main{padding:38px 44px;background:var(--paper)}
+.dash-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;margin-bottom:32px}
+.dash-head h1{font-family:var(--font-display);font-size:1.75rem;font-weight:600}
+.dash-head p{color:var(--muted);font-size:.92rem}
+.plan-pill{font-family:var(--font-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.35);color:var(--ok);padding:7px 14px;border-radius:99px}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:34px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.stat .mono{font-size:.68rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.stat b{font-family:var(--font-display);font-size:1.7rem;font-weight:600;display:block;margin-top:6px}
+.usage-bar{height:7px;background:var(--line);border-radius:99px;margin-top:12px;overflow:hidden}
+.usage-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--magenta));border-radius:99px;transition:.4s}
+.gen-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:26px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+.panel h2{font-family:var(--font-display);font-size:1.2rem;font-weight:600;margin-bottom:20px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:30px;text-align:center;color:var(--muted);font-size:.9rem;cursor:pointer;transition:.15s;margin-bottom:18px}
+.drop:hover,.drop.drag{border-color:var(--magenta);background:rgba(226,62,125,.04)}
+.drop img{max-height:150px;margin:0 auto 12px;border-radius:9px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.result-block{border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px;background:#fff}
+.result-block .rb-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.result-block .rb-head span{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.result-block .rb-body{font-size:.92rem;white-space:pre-wrap}
+.result-block .tags{display:flex;gap:6px;flex-wrap:wrap}
+.gen-empty{text-align:center;color:var(--muted);padding:60px 20px;font-size:.92rem}
+.gen-empty .icon{font-size:2.4rem;margin-bottom:12px}
+.gen-loading{display:grid;gap:12px;padding:30px 10px}
+.gen-loading .row{display:flex;gap:10px;align-items:center;font-size:.88rem;color:var(--muted)}
+.gen-loading .row.done{color:var(--ok)}
+.spinner{width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--magenta);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.history-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.history-table th{text-align:left;font-family:var(--font-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
+.history-table td{padding:13px 12px;border-bottom:1px solid var(--line)}
+.history-table tr:hover td{background:var(--paper)}
+.tag-exp{font-family:var(--font-mono);font-size:.7rem;color:var(--danger)}
+.notice{background:rgba(255,183,3,.14);border:1px solid rgba(255,183,3,.5);border-radius:10px;padding:12px 16px;font-size:.85rem;margin-bottom:22px}
+@media(max-width:1020px){.gen-grid{grid-template-columns:1fr}.dash{grid-template-columns:1fr}.dash-side{position:relative;height:auto;flex-direction:row;align-items:center;justify-content:space-between}.dash-nav{display:flex;flex:unset}.dash-user{border:none;padding:0}.stat-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="toast"><span class="dot"></span><span id="toast-msg">Copied</span></div>
+
+<!-- ============================================================ -->
+<!-- VIEW: LANDING                                                -->
+<!-- ============================================================ -->
+<div id="view-landing">
+
+<nav class="nav">
+  <div class="container nav-inner">
+    <a href="#/" class="logo">
+      <span class="logo-mark"><span></span><span></span><span>LP</span></span>
+      ListingPress
+    </a>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#preview">What you get</a>
+      <a href="#security">Security</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <div class="nav-cta">
+      <a href="#/login" class="btn btn-ghost" data-route>Log in</a>
+      <a href="#/signup" class="btn btn-primary" data-route>Get started</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="eyebrow">A POD Launch Pro members tool</div>
+      <h1>From product mockup to <em>ready-to-post</em> Etsy listing in 60 seconds.</h1>
+      <p class="lede">Upload a mockup, add a few details, and ListingPress writes your title, description, 13 tags, meta description and alt text — SEO-ready, in your voice, every time.</p>
+      <div class="hero-ctas">
+        <a href="#/signup" class="btn btn-magenta" data-route>Create your listing →</a>
+        <a href="#how" class="btn btn-ghost">See how it works</a>
+      </div>
+      <div class="hero-trust">
+        <div><b>12,400+</b>listings generated</div>
+        <div><b>900+</b>active members</div>
+        <div><b>4.9 / 5</b>member rating</div>
+      </div>
+    </div>
+    <div class="demo-stack">
+      <div class="demo-card">
+        <div class="demo-bar"><span class="dots"><i></i><i></i><i></i></span> input / mockup.jpg</div>
+        <div class="demo-upload">
+          <img src="https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=300&q=80" alt="White ceramic mug mockup on a wooden table">
+          <div class="meta">
+            <b>Ceramic mug — 11oz</b>
+            Matte finish · Dishwasher safe
+            <div class="chips"><span class="chip">White</span><span class="chip">11oz / 15oz</span><span class="chip">Ceramic</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-arrow"><span>↓</span></div>
+      <div class="demo-card">
+        <div class="demo-bar"><span class="dots"><i></i><i></i><i></i></span> output / listing.txt</div>
+        <div class="demo-out">
+          <div class="gen-title"><span id="type-target"></span><span class="cursor"></span></div>
+          <div class="tags" id="demo-tags"></div>
+          <div class="copy-row">
+            <button class="copy-mini" onclick="toast('Title copied')">copy title</button>
+            <button class="copy-mini" onclick="toast('Tags copied')">copy tags</button>
+            <button class="copy-mini" onclick="toast('Description copied')">copy all</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="strip">
+  <div class="strip-track">
+    <span>T-shirts</span><span>Mugs</span><span>Tote bags</span><span>Wall art</span><span>Stickers</span><span>Phone cases</span><span>Hoodies</span><span>Candles</span><span>Pillows</span><span>Notebooks</span>
+    <span>T-shirts</span><span>Mugs</span><span>Tote bags</span><span>Wall art</span><span>Stickers</span><span>Phone cases</span><span>Hoodies</span><span>Candles</span><span>Pillows</span><span>Notebooks</span>
+  </div>
+</div>
+
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow">How it works</div>
+      <h2>Three steps. No copywriting. No SEO guesswork.</h2>
+      <p>The exact workflow taught inside POD Launch Pro — now running as a private tool, so you never touch a prompt.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="num">STEP / 01</div>
+        <div class="icon">🖼️</div>
+        <h3>Upload your mockup</h3>
+        <p>Drop in any product mockup — shirt, mug, print, tote. Our AI reads the design, style and mood straight from the image.</p>
+      </div>
+      <div class="step">
+        <div class="num">STEP / 02</div>
+        <div class="icon">✏️</div>
+        <h3>Add the details</h3>
+        <p>Size or capacity, material, colours, available variants. Thirty seconds of typing — that's all the input it needs.</p>
+      </div>
+      <div class="step">
+        <div class="num">STEP / 03</div>
+        <div class="icon">📋</div>
+        <h3>Copy your listing</h3>
+        <p>Title, description, meta description, 13 tags and alt text appear on screen with one-click copy buttons. Paste into Etsy. Done.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section preview" id="preview">
+  <div class="container preview-grid">
+    <div>
+      <div class="eyebrow">What you get</div>
+      <h2 style="font-family:var(--font-display);font-size:clamp(1.9rem,3.5vw,2.5rem);font-weight:600;line-height:1.15;margin:14px 0 12px">Every field Etsy asks for. Written for you.</h2>
+      <p style="color:var(--muted)">One generation gives you a complete, paste-ready listing — optimised the way top POD sellers do it.</p>
+      <ul class="check-list">
+        <li><span class="tick">✓</span><span><b>SEO title (140 chars)</b> — front-loaded keywords buyers actually search</span></li>
+        <li><span class="tick">✓</span><span><b>Full description</b> — benefits, materials, sizing, care, shipping notes</span></li>
+        <li><span class="tick">✓</span><span><b>13 tags</b> — long-tail, mixed intent, under 20 characters each</span></li>
+        <li><span class="tick">✓</span><span><b>Meta description</b> — for Google traffic to your listing</span></li>
+        <li><span class="tick">✓</span><span><b>Alt text</b> — accessibility + image SEO in one line</span></li>
+      </ul>
+    </div>
+    <img class="shot" src="https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=900&q=80" alt="Folded printed t-shirts ready for an Etsy shop">
+  </div>
+</section>
+
+<section class="section security" id="security">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow" style="color:var(--cyan)">Members-only &amp; locked down</div>
+      <h2>Your access is managed. The workflow stays invisible.</h2>
+      <p>ListingPress is connected directly to POD Launch Pro on Systeme.io. Access follows your membership — automatically.</p>
+    </div>
+    <div class="sec-grid">
+      <div class="sec-card">
+        <div class="mono">access / 01</div>
+        <h3>Systeme.io connected</h3>
+        <p>Buy the programme, get access instantly. Cancel or lapse, access ends. No emails, no waiting.</p>
+      </div>
+      <div class="sec-card">
+        <div class="mono">access / 02</div>
+        <h3>Lifetime honoured</h3>
+        <p>Lifetime members are flagged permanently — your login never expires, ever.</p>
+      </div>
+      <div class="sec-card">
+        <div class="mono">privacy / 03</div>
+        <h3>Server-side AI</h3>
+        <p>The prompt workflow and API keys run on our server only. Never in your browser, page source, or results.</p>
+      </div>
+      <div class="sec-card">
+        <div class="mono">privacy / 04</div>
+        <h3>Auto-deletion</h3>
+        <p>Uploaded images are wiped after processing. Generated listings auto-delete after 7 days.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="gallery">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow">Built for POD</div>
+      <h2>Whatever you print, it can list.</h2>
+    </div>
+    <div class="gallery-grid">
+      <figure><img src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=600&q=80" alt="T-shirts on hangers"><figcaption>Apparel</figcaption></figure>
+      <figure><img src="https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=600&q=80" alt="Ceramic mug on table"><figcaption>Drinkware</figcaption></figure>
+      <figure><img src="https://images.unsplash.com/photo-1562408590-e32931084e23?auto=format&fit=crop&w=600&q=80" alt="Print press in action"><figcaption>Wall art</figcaption></figure>
+      <figure><img src="https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80" alt="Tote bag with print"><figcaption>Totes &amp; more</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="pricing" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="container">
+    <div class="section-head" style="text-align:center;margin-left:auto;margin-right:auto">
+      <div class="eyebrow" style="justify-content:center">Pricing</div>
+      <h2>Join POD Launch Pro. ListingPress is included.</h2>
+      <p>Every plan includes full access to the training programme and this tool.</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-name">Monthly</div>
+        <div class="price-amount">$19<small>/month</small></div>
+        <div class="price-note">Perfect for testing the waters.</div>
+        <ul class="feat">
+          <li><span class="tick">✓</span>Full POD Launch Pro training</li>
+          <li><span class="tick">✓</span>50 listings / month</li>
+          <li><span class="tick">✓</span>All output fields + copy buttons</li>
+          <li><span class="tick">✓</span>Cancel anytime</li>
+        </ul>
+        <a href="#/signup" class="btn btn-ghost btn-block" data-route>Start monthly</a>
+      </div>
+      <div class="price-card featured">
+        <div class="price-badge">Best value</div>
+        <div class="price-name" style="color:var(--amber)">Lifetime</div>
+        <div class="price-amount">$299<small>&nbsp;one-time</small></div>
+        <div class="price-note">Pay once. Member forever.</div>
+        <ul class="feat">
+          <li><span class="tick">✓</span>Everything in Annual</li>
+          <li><span class="tick">✓</span><b>Unlimited listings</b></li>
+          <li><span class="tick">✓</span>Permanent access — never expires</li>
+          <li><span class="tick">✓</span>All future updates included</li>
+          <li><span class="tick">✓</span>Priority support</li>
+        </ul>
+        <a href="#/signup" class="btn btn-magenta btn-block" data-route>Get lifetime access</a>
+      </div>
+      <div class="price-card">
+        <div class="price-name">Annual</div>
+        <div class="price-amount">$149<small>/year</small></div>
+        <div class="price-note">Two months free vs monthly.</div>
+        <ul class="feat">
+          <li><span class="tick">✓</span>Full POD Launch Pro training</li>
+          <li><span class="tick">✓</span>100 listings / month</li>
+          <li><span class="tick">✓</span>All output fields + copy buttons</li>
+          <li><span class="tick">✓</span>Priority email support</li>
+        </ul>
+        <a href="#/signup" class="btn btn-ghost btn-block" data-route>Start annual</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="testimonials">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow">Member results</div>
+      <h2>Sellers who stopped writing listings by hand.</h2>
+    </div>
+    <div class="quotes">
+      <div class="quote">
+        <div class="stars">★★★★★</div>
+        <p>"I listed 40 new mugs in one afternoon. Before this, one listing took me 25 minutes. The tags alone are better than what I paid an SEO 'expert' for."</p>
+        <div class="who">
+          <img src="https://i.pravatar.cc/100?img=47" alt="Portrait of Hannah R.">
+          <div><b>Hannah R.</b><span>Mug &amp; drinkware shop · UK</span></div>
+        </div>
+      </div>
+      <div class="quote">
+        <div class="stars">★★★★★</div>
+        <p>"The descriptions actually sound like me. I edit maybe one sentence and post. My views went up within two weeks of relisting with the new titles."</p>
+        <div class="who">
+          <img src="https://i.pravatar.cc/100?img=12" alt="Portrait of Marcus T.">
+          <div><b>Marcus T.</b><span>T-shirt designs · USA</span></div>
+        </div>
+      </div>
+      <div class="quote">
+        <div class="stars">★★★★★</div>
+        <p>"As a non-native English speaker this is the tool I needed. Professional listings, correct grammar, proper keywords — every single time."</p>
+        <div class="who">
+          <img src="https://i.pravatar.cc/100?img=32" alt="Portrait of Elif K.">
+          <div><b>Elif K.</b><span>Wall art prints · DE</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="container">
+    <div class="section-head" style="text-align:center;margin-left:auto;margin-right:auto">
+      <div class="eyebrow" style="justify-content:center">FAQ</div>
+      <h2>Questions, answered.</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>Do I need my own OpenAI account or API key?</summary>
+        <p>No. Everything runs on our server with our keys. You just log in and generate — there is nothing to configure.</p>
+      </details>
+      <details>
+        <summary>What happens to my uploaded images?</summary>
+        <p>Images are analysed and then deleted — immediately after processing, or within 24 hours at the latest. We never keep your artwork.</p>
+      </details>
+      <details>
+        <summary>How long can I access my generated listings?</summary>
+        <p>Each listing stays in your history for 7 days, then auto-deletes. Copy your results into Etsy (or anywhere) before they expire.</p>
+      </details>
+      <details>
+        <summary>What if I cancel my membership?</summary>
+        <p>Access follows your Systeme.io membership automatically. If you cancel or a payment fails, access pauses; rejoin any time and it switches straight back on. Lifetime members keep access forever.</p>
+      </details>
+      <details>
+        <summary>Is there a limit on listings?</summary>
+        <p>Monthly plans include 50 listings per month, Annual includes 100 per month, Lifetime is unlimited. Limits reset on the 1st of each month.</p>
+      </details>
+      <details>
+        <summary>Does it work on mobile?</summary>
+        <p>Yes — the app is fully responsive and works in any modern browser on phone, tablet and desktop. Nothing to install.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="big-cta">
+      <h2>Your next 50 listings are one upload away.</h2>
+      <p>Join 900+ POD Launch Pro members who stopped staring at blank Etsy forms.</p>
+      <a href="#/signup" class="btn" data-route>Create your account →</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a href="#/" class="logo" style="color:#fff">
+          <span class="logo-mark"><span></span><span></span><span>LP</span></span>
+          ListingPress
+        </a>
+        <p>The members-only AI listing tool from POD Launch Pro — the print-on-demand training programme trusted by 900+ sellers.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#preview">What you get</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>POD Launch Pro</h4>
+        <ul>
+          <li><a href="#">The programme</a></li>
+          <li><a href="#">Success stories</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Affiliates</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Support</h4>
+        <ul>
+          <li><a href="#">Help centre</a></li>
+          <li><a href="#">Contact us</a></li>
+          <li><a href="#">Terms of service</a></li>
+          <li><a href="#">Privacy policy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 POD Launch Pro · ListingPress. All rights reserved.</span>
+      <div class="foot-social">
+        <a href="#">Instagram</a><a href="#">YouTube</a><a href="#">TikTok</a><a href="#">Pinterest</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</div><!-- /view-landing -->
+
+<!-- ============================================================ -->
+<!-- VIEW: LOGIN                                                  -->
+<!-- ============================================================ -->
+<div id="view-login" class="hidden">
+  <div class="auth-wrap">
+    <div class="auth-side">
+      <a href="#/" class="logo" style="color:#fff" data-route>
+        <span class="logo-mark"><span></span><span></span><span>LP</span></span>
+        ListingPress
+      </a>
+      <div>
+        <blockquote>"I listed 40 new products in one afternoon. This tool paid for my membership in a week."</blockquote>
+        <div class="who">— Hannah R., POD Launch Pro member</div>
+      </div>
+      <div class="mono" style="font-size:.7rem;color:#6B7280;letter-spacing:.12em">MEMBERS-ONLY ACCESS · SYSTEME.IO CONNECTED</div>
+    </div>
+    <div class="auth-form-col">
+      <div class="auth-card">
+        <a href="#/" class="logo" data-route>
+          <span class="logo-mark"><span></span><span></span><span>LP</span></span>
+          ListingPress
+        </a>
+        <h1>Welcome back</h1>
+        <p class="sub">Log in to generate your next listing.</p>
+        <div id="login-error" class="form-error hidden"></div>
+        <form id="login-form">
+          <div class="field">
+            <label for="login-email">Email address</label>
+            <input type="email" id="login-email" placeholder="you@example.com" required autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="login-pass">Password</label>
+            <input type="password" id="login-pass" placeholder="••••••••" required autocomplete="current-password">
+            <div class="hint"><a href="#" style="color:var(--magenta)" onclick="toast('Password reset link sent (demo)');return false">Forgot password?</a></div>
+          </div>
+          <button type="submit" class="btn btn-magenta btn-block">Log in →</button>
+        </form>
+        <div class="auth-alt">New to POD Launch Pro? <a href="#/signup" data-route>Create an account</a></div>
+        <div class="auth-alt" style="font-size:.76rem;margin-top:14px;color:#9CA3AF">Demo: any email + any password works</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- VIEW: SIGNUP                                                 -->
+<!-- ============================================================ -->
+<div id="view-signup" class="hidden">
+  <div class="auth-wrap">
+    <div class="auth-side">
+      <a href="#/" class="logo" style="color:#fff" data-route>
+        <span class="logo-mark"><span></span><span></span><span>LP</span></span>
+        ListingPress
+      </a>
+      <div>
+        <blockquote>"Professional listings, correct grammar, proper keywords — every single time."</blockquote>
+        <div class="who">— Elif K., POD Launch Pro member</div>
+      </div>
+      <div class="mono" style="font-size:.7rem;color:#6B7280;letter-spacing:.12em">7-DAY LISTING HISTORY · IMAGES AUTO-DELETED</div>
+    </div>
+    <div class="auth-form-col">
+      <div class="auth-card">
+        <a href="#/" class="logo" data-route>
+          <span class="logo-mark"><span></span><span></span><span>LP</span></span>
+          ListingPress
+        </a>
+        <h1>Create your account</h1>
+        <p class="sub">Pick a plan — access activates instantly after checkout.</p>
+        <div id="signup-error" class="form-error hidden"></div>
+        <form id="signup-form">
+          <div class="field">
+            <label for="su-name">Full name</label>
+            <input type="text" id="su-name" placeholder="Jane Seller" required autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="su-email">Email address</label>
+            <input type="email" id="su-email" placeholder="you@example.com" required autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="su-pass">Password</label>
+            <input type="password" id="su-pass" placeholder="Minimum 8 characters" minlength="8" required autocomplete="new-password">
+            <div class="hint">At least 8 characters.</div>
+          </div>
+          <div class="field">
+            <label for="su-plan">Membership plan</label>
+            <select id="su-plan">
+              <option value="monthly">Monthly — $19/month · 50 listings</option>
+              <option value="annual">Annual — $149/year · 100 listings/mo</option>
+              <option value="lifetime" selected>Lifetime — $299 once · Unlimited</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-magenta btn-block">Continue to checkout →</button>
+        </form>
+        <div class="auth-alt">Already a member? <a href="#/login" data-route>Log in</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- VIEW: DASHBOARD                                              -->
+<!-- ============================================================ -->
+<div id="view-dashboard" class="hidden">
+  <div class="dash">
+    <aside class="dash-side">
+      <a href="#/" class="logo" data-route>
+        <span class="logo-mark"><span></span><span></span><span>LP</span></span>
+        ListingPress
+      </a>
+      <nav class="dash-nav">
+        <button class="active" data-tab="generate" onclick="dashTab('generate')">✨ Generate</button>
+        <button data-tab="history" onclick="dashTab('history')">🗂️ History</button>
+        <button data-tab="account" onclick="dashTab('account')">⚙️ Account</button>
+      </nav>
+      <div class="dash-user">
+        <div class="avatar" id="user-avatar">J</div>
+        <div>
+          <b id="user-name">Jane Seller</b>
+          <button onclick="logout()">Log out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="dash-main">
+      <!-- TAB: generate -->
+      <div id="tab-generate">
+        <div class="dash-head">
+          <div>
+            <h1 id="greeting">Good morning, Jane 👋</h1>
+            <p>Let's turn a mockup into money.</p>
+          </div>
+          <span class="plan-pill" id="plan-pill">● Lifetime member</span>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <span class="mono">Listings this month</span>
+            <b id="stat-used">12</b>
+            <div class="usage-bar"><i id="usage-fill" style="width:24%"></i></div>
+          </div>
+          <div class="stat">
+            <span class="mono">Monthly limit</span>
+            <b id="stat-limit">Unlimited</b>
+          </div>
+          <div class="stat">
+            <span class="mono">In history (auto-deletes in 7d)</span>
+            <b id="stat-history">4</b>
+          </div>
+        </div>
+
+        <div class="gen-grid">
+          <div class="panel">
+            <h2>1 · Product details</h2>
+            <div class="drop" id="drop" onclick="document.getElementById('file-input').click()">
+              <div id="drop-inner">
+                <div style="font-size:1.8rem;margin-bottom:8px">🖼️</div>
+                <b>Click to upload your mockup</b><br>or drag &amp; drop · JPG / PNG · max 10MB<br>
+                <span class="mono" style="font-size:.68rem;color:#9CA3AF">deleted after processing</span>
+              </div>
+            </div>
+            <input type="file" id="file-input" accept="image/*" class="hidden">
+            <div class="field">
+              <label for="g-type">Product type</label>
+              <select id="g-type">
+                <option>T-shirt</option><option selected>Mug</option><option>Tote bag</option>
+                <option>Art print</option><option>Hoodie</option><option>Sticker</option>
+                <option>Phone case</option><option>Candle</option><option>Pillow</option>
+              </select>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="g-size">Size / capacity</label>
+                <input id="g-size" placeholder="e.g. 11oz, 15oz" value="11oz, 15oz">
+              </div>
+              <div class="field">
+                <label for="g-material">Material</label>
+                <input id="g-material" placeholder="e.g. Ceramic" value="Ceramic">
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="g-colors">Colours</label>
+                <input id="g-colors" placeholder="e.g. White, Black" value="White">
+              </div>
+              <div class="field">
+                <label for="g-variants">Available sizes / variants</label>
+                <input id="g-variants" placeholder="e.g. 11oz, 15oz" value="11oz, 15oz">
+              </div>
+            </div>
+            <div class="field">
+              <label for="g-theme">Design theme (optional)</label>
+              <input id="g-theme" placeholder="e.g. Plant lover, funny cat quote" value="Plant mom · botanical line art">
+            </div>
+            <button class="btn btn-magenta btn-block" id="btn-generate" onclick="generateListing()">✨ Generate listing</button>
+          </div>
+
+          <div class="panel">
+            <h2>2 · Your listing</h2>
+            <div id="gen-empty" class="gen-empty">
+              <div class="icon">🪄</div>
+              Fill in the details and hit <b>Generate</b>.<br>Your complete Etsy listing appears here with copy buttons.
+            </div>
+            <div id="gen-loading" class="gen-loading hidden"></div>
+            <div id="gen-results" class="hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: history -->
+      <div id="tab-history" class="hidden">
+        <div class="dash-head">
+          <div>
+            <h1>Listing history</h1>
+            <p>Listings auto-delete 7 days after generation. Copy what you need before they expire.</p>
+          </div>
+        </div>
+        <div class="notice">⏳ <b>Retention policy:</b> generated listings are stored for 7 days, uploaded images are deleted right after processing.</div>
+        <div class="panel">
+          <table class="history-table">
+            <thead><tr><th>Product</th><th>Title</th><th>Created</th><th>Expires</th><th></th></tr></thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB: account -->
+      <div id="tab-account" class="hidden">
+        <div class="dash-head">
+          <div>
+            <h1>Account</h1>
+            <p>Your membership is managed automatically through Systeme.io.</p>
+          </div>
+        </div>
+        <div class="gen-grid">
+          <div class="panel">
+            <h2>Membership</h2>
+            <div class="result-block">
+              <div class="rb-head"><span>Plan</span></div>
+              <div class="rb-body"><b id="acc-plan">Lifetime</b> — unlimited listings, permanent access</div>
+            </div>
+            <div class="result-block">
+              <div class="rb-head"><span>Status</span></div>
+              <div class="rb-body" style="color:var(--ok)"><b>● Active</b> — synced with Systeme.io</div>
+            </div>
+            <div class="result-block">
+              <div class="rb-head"><span>Member since</span></div>
+              <div class="rb-body" id="acc-since">March 2026</div>
+            </div>
+            <button class="btn btn-ghost btn-block" onclick="toast('Opens your Systeme.io billing portal (demo)')">Manage billing on Systeme.io</button>
+          </div>
+          <div class="panel">
+            <h2>Profile &amp; security</h2>
+            <div class="field">
+              <label for="acc-name">Full name</label>
+              <input id="acc-name" value="Jane Seller">
+            </div>
+            <div class="field">
+              <label for="acc-email">Email</label>
+              <input id="acc-email" value="jane@example.com" disabled>
+              <div class="hint">Email is linked to your Systeme.io purchase and can't be changed here.</div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="toast('Profile saved')" style="margin-bottom:12px">Save changes</button>
+            <button class="btn btn-ghost btn-block" onclick="toast('Password reset email sent (demo)')">Send password reset email</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   ListingPress — client app
+   Demo mode: works standalone with mock data.
+   Production: point API_BASE at your server.js deployment.
+================================================================ */
+const API_BASE = ""; // e.g. "https://your-backend.up.railway.app"
+
+/* ---------- tiny safe storage (falls back to memory) ---------- */
+const mem = {};
+const store = {
+  get(k){ try { return localStorage.getItem(k) ?? mem[k] ?? null } catch(e){ return mem[k] ?? null } },
+  set(k,v){ try { localStorage.setItem(k,v) } catch(e){} mem[k]=v },
+  del(k){ try { localStorage.removeItem(k) } catch(e){} delete mem[k] }
+};
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ---------- router ---------- */
+const views=['landing','login','signup','dashboard'];
+function route(){
+  const hash=location.hash.replace('#','')||'/';
+  let v='landing';
+  if(hash==='/login')v='login';
+  else if(hash==='/signup')v='signup';
+  else if(hash==='/dashboard')v='dashboard';
+  if(v==='dashboard' && !store.get('lp_user')){ location.hash='#/login'; return; }
+  views.forEach(x=>document.getElementById('view-'+x).classList.toggle('hidden',x!==v));
+  window.scrollTo(0,0);
+  if(v==='dashboard') initDashboard();
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- hero typing demo ---------- */
+const demoTitle="Plant Mom Mug 11oz | Botanical Coffee Cup | Plant Lover Gift | Cute Ceramic Mug for Her | Greenhouse Garden Tea Cup";
+const demoTags=["plant mom mug","plant lover gift","botanical mug","cute coffee cup","gift for her","garden lover","ceramic mug 11oz"];
+(function typeDemo(){
+  const el=document.getElementById('type-target');
+  if(!el)return;
+  let i=0;
+  (function step(){
+    if(i<=demoTitle.length){ el.textContent=demoTitle.slice(0,i); i+=2; setTimeout(step,26); }
+    else{
+      const wrap=document.getElementById('demo-tags');
+      demoTags.forEach((t,n)=>{
+        const c=document.createElement('span');
+        c.className='chip'; c.textContent=t; c.style.animationDelay=(n*90)+'ms';
+        wrap.appendChild(c);
+      });
+    }
+  })();
+})();
+
+/* ---------- auth (demo w/ optional backend) ---------- */
+async function apiPost(path,body){
+  if(!API_BASE) return null; // demo mode
+  const token=store.get('lp_token');
+  const res=await fetch(API_BASE+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+token}:{})},body:JSON.stringify(body)});
+  if(!res.ok) throw new Error((await res.json()).error||'Request failed');
+  return res.json();
+}
+
+document.getElementById('login-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const email=document.getElementById('login-email').value.trim();
+  const err=document.getElementById('login-error');
+  err.classList.add('hidden');
+  try{
+    const data=await apiPost('/api/auth/login',{email,password:document.getElementById('login-pass').value});
+    const user=data?.user||{name:email.split('@')[0].replace(/^\w/,c=>c.toUpperCase()),email,plan:'lifetime',since:'March 2026'};
+    if(data?.token)store.set('lp_token',data.token);
+    store.set('lp_user',JSON.stringify(user));
+    location.hash='#/dashboard';
+  }catch(ex){ err.textContent=ex.message; err.classList.remove('hidden'); }
+});
+
+document.getElementById('signup-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=document.getElementById('su-name').value.trim();
+  const email=document.getElementById('su-email').value.trim();
+  const plan=document.getElementById('su-plan').value;
+  const err=document.getElementById('signup-error');
+  err.classList.add('hidden');
+  try{
+    const data=await apiPost('/api/auth/signup',{name,email,password:document.getElementById('su-pass').value,plan});
+    const user=data?.user||{name,email,plan,since:'July 2026'};
+    if(data?.token)store.set('lp_token',data.token);
+    store.set('lp_user',JSON.stringify(user));
+    toast('Account created — welcome!');
+    location.hash='#/dashboard';
+  }catch(ex){ err.textContent=ex.message; err.classList.remove('hidden'); }
+});
+
+function logout(){ store.del('lp_user'); store.del('lp_token'); location.hash='#/'; }
+
+/* ---------- dashboard ---------- */
+const PLAN_META={monthly:{label:'Monthly member',limit:50},annual:{label:'Annual member',limit:100},lifetime:{label:'Lifetime member',limit:Infinity}};
+let history=[];
+
+function seedHistory(){
+  const now=Date.now(),d=86400000;
+  history=[
+    {id:1,product:'Mug',title:'Plant Mom Mug 11oz | Botanical Coffee Cup | Plant Lover Gift',created:now-2*d},
+    {id:2,product:'T-shirt',title:'Retro Sunset Tee | Vintage 70s Graphic Shirt | Unisex Soft Cotton',created:now-3*d},
+    {id:3,product:'Tote bag',title:'Book Lover Tote | Canvas Library Bag | Bookish Gift for Readers',created:now-5*d},
+    {id:4,product:'Art print',title:'Boho Line Art Print | Minimalist Wall Decor | Neutral Home Poster',created:now-6*d},
+  ];
+}
+seedHistory();
+
+function initDashboard(){
+  const user=JSON.parse(store.get('lp_user')||'{}');
+  const plan=PLAN_META[user.plan]||PLAN_META.lifetime;
+  const h=new Date().getHours();
+  const greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  document.getElementById('greeting').textContent=`${greet}, ${user.name?.split(' ')[0]||'there'} 👋`;
+  document.getElementById('user-name').textContent=user.name||'Member';
+  document.getElementById('user-avatar').textContent=(user.name||'M')[0].toUpperCase();
+  document.getElementById('plan-pill').textContent='● '+plan.label;
+  document.getElementById('acc-plan').textContent=plan.label.replace(' member','');
+  document.getElementById('acc-since').textContent=user.since||'2026';
+  document.getElementById('acc-name').value=user.name||'';
+  document.getElementById('acc-email').value=user.email||'';
+  document.getElementById('stat-limit').textContent=plan.limit===Infinity?'Unlimited':plan.limit+' / month';
+  updateStats();
+  renderHistory();
+}
+
+let usedThisMonth=12;
+function updateStats(){
+  const user=JSON.parse(store.get('lp_user')||'{}');
+  const plan=PLAN_META[user.plan]||PLAN_META.lifetime;
+  document.getElementById('stat-used').textContent=usedThisMonth;
+  document.getElementById('stat-history').textContent=history.length;
+  const pct=plan.limit===Infinity?Math.min(usedThisMonth,100)/4:Math.min(100,usedThisMonth/plan.limit*100);
+  document.getElementById('usage-fill').style.width=pct+'%';
+}
+
+function dashTab(tab){
+  ['generate','history','account'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('hidden',t!==tab);
+  });
+  document.querySelectorAll('.dash-nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+}
+
+/* ---------- file upload preview ---------- */
+const drop=document.getElementById('drop');
+const fileInput=document.getElementById('file-input');
+let uploadedImage=null;
+fileInput.addEventListener('change',e=>{ if(e.target.files[0]) showPreview(e.target.files[0]); });
+['dragover','dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{
+  e.preventDefault();
+  drop.classList.toggle('drag',ev==='dragover');
+  if(ev==='drop'&&e.dataTransfer.files[0]) showPreview(e.dataTransfer.files[0]);
+}));
+function showPreview(file){
+  uploadedImage=file;
+  const r=new FileReader();
+  r.onload=()=>{
+    document.getElementById('drop-inner').innerHTML=
+      `<img src="${r.result}" alt="Uploaded mockup preview"><b>${file.name}</b><br><span class="mono" style="font-size:.68rem;color:#9CA3AF">click to replace · deleted after processing</span>`;
+  };
+  r.readAsDataURL(file);
+}
+
+/* ---------- listing generation (mock AI) ---------- */
+const STOPWORDS=/\b(a|an|the|and|or|of|for|with)\b/gi;
+function titleCase(s){return s.replace(/\w\S*/g,t=>t[0].toUpperCase()+t.slice(1).toLowerCase())}
+
+function buildListing(d){
+  const themeBits=d.theme? d.theme.split(/[·,|]/).map(s=>s.trim()).filter(Boolean):[];
+  const themeMain=themeBits[0]||`${d.colors} ${d.type}`;
+  const audience=/mom|mama|mother/i.test(d.theme)?'for Her':/dad|father/i.test(d.theme)?'for Him':'Gift Idea';
+  const title=titleCase(`${themeMain} ${d.type} ${d.size.split(',')[0]||''}`).trim()
+    +` | ${titleCase(themeBits[1]||d.material+' '+d.type)} | ${titleCase(themeMain)} ${audience} | ${titleCase(d.colors)} ${d.type} | Handmade ${d.type} ${d.variants?('in '+d.variants):''}`.replace(/\s+/g,' ').slice(0,140);
+  const tags=[...new Set([
+    `${themeMain} ${d.type}`.toLowerCase(),
+    `${themeMain} gift`.toLowerCase(),
+    `${d.colors.split(',')[0].trim()} ${d.type}`.toLowerCase(),
+    `${d.material} ${d.type}`.toLowerCase(),
+    `${d.type} ${audience}`.toLowerCase(),
+    `cute ${d.type}`.toLowerCase(),
+    `${themeBits[1]||'minimalist design'}`.toLowerCase(),
+    `${d.type} ${d.size.split(',')[0]||''}`.trim().toLowerCase(),
+    'handmade gift','birthday gift idea','trending 2026',`${themeMain} lover`.toLowerCase(),'etsy bestseller style'
+  ])].map(t=>t.replace(STOPWORDS,'').replace(/\s+/g,' ').trim().slice(0,20)).filter(Boolean).slice(0,13);
+  const description=
+`✨ ${titleCase(themeMain)} ${d.type} — designed to be loved (and reordered)
+
+Meet your new favourite ${d.type.toLowerCase()}: featuring a ${d.theme||`beautiful ${d.colors.toLowerCase()} design`}, printed with vibrant, long-lasting inks on premium ${d.material.toLowerCase()}.
+
+WHY YOU'LL LOVE IT
+• Premium ${d.material.toLowerCase()} construction — made to last
+• Available in: ${d.variants||d.size}
+• Colours: ${d.colors}
+• Crisp, fade-resistant print quality
+
+PERFECT FOR
+Birthdays, holidays, thank-you gifts, or a well-deserved treat for yourself. If you know a ${themeMain.toLowerCase()} fan, this is the gift that gets photographed and posted.
+
+CARE INSTRUCTIONS
+${/mug|cup/i.test(d.type)?'Dishwasher and microwave safe. For longest print life, hand wash gently.':/shirt|hoodie|tote|pillow/i.test(d.type)?'Machine wash cold, inside out. Tumble dry low. Do not iron directly on the print.':'Keep away from direct sunlight and moisture to preserve colours.'}
+
+SHIPPING
+Made to order just for you and shipped with tracking. Please allow 2–5 business days for production.
+
+Questions? Message us any time — we usually reply within a few hours. 💌`;
+  const meta=`${titleCase(themeMain)} ${d.type.toLowerCase()} in ${d.colors.toLowerCase()} ${d.material.toLowerCase()}. Available in ${d.variants||d.size}. Fast production, tracked shipping. The perfect ${audience.toLowerCase()}.`.slice(0,158);
+  const alt=`${titleCase(d.colors)} ${d.material.toLowerCase()} ${d.type.toLowerCase()} featuring ${d.theme||themeMain} design, shown in ${d.size.split(',')[0]||d.size}`;
+  return {title,description,tags,meta,alt};
+}
+
+const LOADING_STEPS=['Uploading mockup securely…','Analysing image with AI vision…','Running the POD Launch Pro workflow…','Writing title & 13 SEO tags…','Polishing description & alt text…'];
+
+async function generateListing(){
+  const d={
+    type:document.getElementById('g-type').value,
+    size:document.getElementById('g-size').value||'One size',
+    material:document.getElementById('g-material').value||'Premium material',
+    colors:document.getElementById('g-colors').value||'Multi',
+    variants:document.getElementById('g-variants').value,
+    theme:document.getElementById('g-theme').value
+  };
+  const btn=document.getElementById('btn-generate');
+  btn.disabled=true;btn.textContent='Generating…';
+  document.getElementById('gen-empty').classList.add('hidden');
+  document.getElementById('gen-results').classList.add('hidden');
+  const load=document.getElementById('gen-loading');
+  load.innerHTML='';load.classList.remove('hidden');
+  for(let i=0;i<LOADING_STEPS.length;i++){
+    const row=document.createElement('div');
+    row.className='row';
+    row.innerHTML=`<span class="spinner"></span> ${LOADING_STEPS[i]}`;
+    load.appendChild(row);
+    await new Promise(r=>setTimeout(r,520));
+    row.classList.add('done');
+    row.innerHTML=`✓ ${LOADING_STEPS[i]}`;
+  }
+  const listing=buildListing(d);
+  load.classList.add('hidden');
+  renderResults(listing);
+  usedThisMonth++;
+  history.unshift({id:Date.now(),product:d.type,title:listing.title.split('|')[0].trim(),created:Date.now()});
+  updateStats();renderHistory();
+  btn.disabled=false;btn.textContent='✨ Generate listing';
+  toast('Listing generated!');
+}
+
+function copyText(txt,label){
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject())
+    .then(()=>toast(label+' copied'))
+    .catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast(label+' copied')});
+}
+
+function renderResults(l){
+  const wrap=document.getElementById('gen-results');
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  wrap.innerHTML=`
+    <div class="result-block"><div class="rb-head"><span>Title · ${l.title.length}/140</span><button class="copy-mini" data-copy="title">copy</button></div><div class="rb-body">${esc(l.title)}</div></div>
+    <div class="result-block"><div class="rb-head"><span>Description</span><button class="copy-mini" data-copy="description">copy</button></div><div class="rb-body" style="max-height:220px;overflow:auto">${esc(l.description)}</div></div>
+    <div class="result-block"><div class="rb-head"><span>13 tags</span><button class="copy-mini" data-copy="tags">copy</button></div><div class="tags">${l.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div></div>
+    <div class="result-block"><div class="rb-head"><span>Meta description · ${l.meta.length}/158</span><button class="copy-mini" data-copy="meta">copy</button></div><div class="rb-body">${esc(l.meta)}</div></div>
+    <div class="result-block"><div class="rb-head"><span>Alt text</span><button class="copy-mini" data-copy="alt">copy</button></div><div class="rb-body">${esc(l.alt)}</div></div>
+    <button class="btn btn-primary btn-block" id="copy-all">📋 Copy entire listing</button>`;
+  wrap.classList.remove('hidden');
+  wrap.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy==='tags'?l.tags.join(', '):l[b.dataset.copy],b.dataset.copy));
+  document.getElementById('copy-all').onclick=()=>copyText(`TITLE\n${l.title}\n\nDESCRIPTION\n${l.description}\n\nTAGS\n${l.tags.join(', ')}\n\nMETA\n${l.meta}\n\nALT TEXT\n${l.alt}`,'Full listing');
+}
+
+function renderHistory(){
+  const body=document.getElementById('history-body');
+  const d=86400000;
+  body.innerHTML=history.map(h=>{
+    const daysLeft=Math.max(0,7-Math.floor((Date.now()-h.created)/d));
+    return `<tr>
+      <td><span class="chip">${h.product}</span></td>
+      <td>${h.title}</td>
+      <td>${new Date(h.created).toLocaleDateString()}</td>
+      <td><span class="tag-exp">${daysLeft}d left</span></td>
+      <td><button class="copy-mini" onclick="copyText('${h.title.replace(/'/g,"\\'")}','Title')">copy</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* boot */
+route();
+</script>
+</body>
+</html>
