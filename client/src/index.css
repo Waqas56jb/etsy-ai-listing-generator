@@ -602,7 +602,7 @@
   }
   /* premium dark rail: subtle top-lit gradient + hairline edge + soft glow */
   .dash-side {
-    @apply sticky top-0 flex h-screen flex-col px-[18px] py-[22px] text-slate-text max-1020:relative max-1020:h-auto max-1020:flex-row max-1020:items-center max-1020:justify-between;
+    @apply sticky top-0 flex h-screen flex-col px-[18px] py-[22px] text-slate-text;
     background: linear-gradient(180deg, #161f30 0%, #111827 42%);
     border-right: 1px solid #212c40;
     box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.02);
@@ -624,7 +624,7 @@
   /* nav column — items sit at natural height at the top; flex-1 pushes the
      user card to the bottom (no more stretched buttons) */
   .dash-nav {
-    @apply flex flex-1 flex-col content-start gap-[5px] max-1020:flex-initial;
+    @apply flex flex-1 flex-col content-start gap-[5px];
   }
   .dash-nav button {
     @apply relative flex w-full items-center gap-[11px] rounded-[12px] px-[11px] py-[9px] text-left text-[0.92rem] font-medium text-slate-text transition-all duration-200;
@@ -662,7 +662,7 @@
 
   /* bottom user card */
   .dash-user {
-    @apply mt-3 flex items-center gap-[11px] rounded-[14px] border border-[#212c40] p-[10px] text-[0.85rem] max-1020:mt-0 max-1020:border-none max-1020:p-0;
+    @apply mt-3 flex items-center gap-[11px] rounded-[14px] border border-[#212c40] p-[10px] text-[0.85rem];
     background: rgba(255, 255, 255, 0.03);
   }
   .dash-user .avatar {

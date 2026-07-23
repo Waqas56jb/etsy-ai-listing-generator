@@ -171,7 +171,7 @@
   }
   /* premium dark rail: subtle top-lit gradient + hairline edge */
   .side {
-    @apply sticky top-0 flex h-screen flex-col px-[18px] py-[22px] text-slate-text max-1000:relative max-1000:h-auto max-1000:flex-row max-1000:items-center;
+    @apply sticky top-0 flex h-screen flex-col px-[18px] py-[22px] text-slate-text;
     background: linear-gradient(180deg, #161f30 0%, #111827 42%);
     border-right: 1px solid #212c40;
   }
@@ -192,7 +192,7 @@
   }
 
   .nav {
-    @apply flex flex-1 flex-col content-start gap-[5px] max-1000:flex-initial;
+    @apply flex flex-1 flex-col content-start gap-[5px];
   }
   .nav button {
     @apply relative flex w-full items-center gap-[11px] rounded-[12px] px-[11px] py-[9px] text-left text-[0.9rem] font-medium text-slate-text transition-all duration-200;
@@ -227,7 +227,7 @@
   }
 
   .side-foot {
-    @apply mt-3 flex items-center gap-[11px] rounded-[14px] border border-[#212c40] p-[10px] text-[0.8rem] max-1000:mt-0 max-1000:ml-auto max-1000:border-none max-1000:p-0;
+    @apply mt-3 flex items-center gap-[11px] rounded-[14px] border border-[#212c40] p-[10px] text-[0.8rem];
     background: rgba(255, 255, 255, 0.03);
   }
   .side-foot .avatar {

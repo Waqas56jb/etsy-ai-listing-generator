@@ -1,6 +1,7 @@
 import Logo from './Logo.jsx'
 import {
   IconBell,
+  IconClose,
   IconGrid,
   IconLogout,
   IconSliders,
@@ -16,15 +17,18 @@ const TABS = [
   { key: 'settings', label: 'Settings', icon: IconSliders },
 ]
 
-export default function Sidebar({ tab, onTab, admin, onLogout }) {
+export default function Sidebar({ tab, onTab, admin, onLogout, open, onClose }) {
   const name = admin?.name || admin?.email || 'Admin'
   const initial = name[0].toUpperCase()
 
   return (
-    <aside className="side">
+    <aside className={`side${open ? ' open' : ''}`}>
       <div className="side-brand">
         <Logo badge="ADMIN" />
         <span className="side-tagline">Control console</span>
+        <button className="drawer-close" onClick={onClose} aria-label="Close menu">
+          <IconClose />
+        </button>
       </div>
 
       <div className="side-label">Menu</div>

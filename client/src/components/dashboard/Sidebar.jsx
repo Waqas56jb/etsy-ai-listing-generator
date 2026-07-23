@@ -1,5 +1,5 @@
 import Logo from '../Logo.jsx'
-import { IconHistory, IconLogout, IconSettings, IconSparkles } from '../icons.jsx'
+import { IconClose, IconHistory, IconLogout, IconSettings, IconSparkles } from '../icons.jsx'
 import { PLAN_META } from '../../lib/listing.js'
 
 const TABS = [
@@ -8,16 +8,19 @@ const TABS = [
   { key: 'account', label: 'Account', icon: IconSettings },
 ]
 
-export default function Sidebar({ tab, onTab, user, onLogout }) {
+export default function Sidebar({ tab, onTab, user, onLogout, open, onClose }) {
   const initial = (user?.name || 'M')[0].toUpperCase()
   const plan = PLAN_META[user?.plan] || PLAN_META.lifetime
   const planKey = user?.plan || 'lifetime'
 
   return (
-    <aside className="dash-side">
+    <aside className={`dash-side${open ? ' open' : ''}`}>
       <div className="side-brand">
         <Logo />
         <span className="side-tagline">AI listing studio</span>
+        <button className="drawer-close" onClick={onClose} aria-label="Close menu">
+          <IconClose />
+        </button>
       </div>
 
       <div className="side-label">Menu</div>

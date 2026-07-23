@@ -46,119 +46,153 @@ canvas {
   overscroll-behavior-x: contain;
 }
 
+/* the mobile-only chrome is hidden on desktop, where the full rail shows */
+.mobile-topbar,
+.drawer-backdrop,
+.dash-side .drawer-close {
+  display: none;
+}
+
 /* ==================================================================
-   TABLET & DOWN  (≤1020px) — the shell stops being a fixed sidebar
+   TABLET & DOWN  (≤1020px) — the rail becomes a slide-in left drawer,
+   opened by a hamburger in a slim sticky top bar (native app pattern)
    ================================================================== */
 @media (max-width: 1020px) {
-  /* full-height surfaces track the *dynamic* viewport so iOS Safari's
-     collapsing address bar can't leave a gap or clip the footer.
-     Mobile-only: on desktop, 100dvh vs 100vh can shift a space-between
-     column by a pixel or two, which would break the desktop parity. */
+  /* full-height surfaces track the dynamic viewport on mobile so iOS Safari's
+     collapsing address bar can't leave a gap or clip content */
   @supports (height: 100dvh) {
-    .auth-wrap,
-    .dash {
+    .auth-wrap {
       min-height: 100dvh;
     }
   }
 
-  /* ---- dashboard shell → top app bar + segmented nav ---- */
-  /* minmax(0,1fr) + min-width:0 keep the nav from stretching the grid
-     column wider than the screen (classic grid min-content gotcha) */
   .dash {
     grid-template-columns: minmax(0, 1fr);
   }
-  .dash > .dash-side,
   .dash > .dash-main {
     min-width: 0;
   }
-  .dash-nav {
-    min-width: 0;
-  }
-  .dash-side {
+
+  /* ---- the slim top bar ---- */
+  .mobile-topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     position: sticky;
     top: 0;
-    z-index: 50;
-    height: auto;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-    padding-top: max(12px, env(safe-area-inset-top));
+    z-index: 40;
+    padding: 10px 14px;
+    padding-top: max(10px, env(safe-area-inset-top));
+    color: #fff;
+    background: linear-gradient(180deg, #161f30, #111827);
+    border-bottom: 1px solid #212c40;
   }
-  /* row 1: brand left */
-  .side-brand {
-    order: 1;
-    margin: 0;
-    padding: 0;
-  }
-  .side-tagline,
-  .side-label {
-    display: none; /* the phone bar shows just the mark + tabs */
-  }
-  /* the user card collapses to avatar + logout, floated top-right */
-  .dash-user {
-    order: 2;
-    position: absolute;
-    top: max(12px, env(safe-area-inset-top));
-    right: 16px;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: transparent;
-    gap: 8px;
-  }
-  .dash-user .user-meta {
-    display: none;
-  }
-  .dash-user .avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-  }
-  .logout-btn {
-    color: #c7cdd8;
-  }
-  /* row 2: the nav as an equal-width segmented control */
-  .dash-nav {
-    order: 3;
-    flex: initial;
+  .hamburger {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 6px;
-    background: rgba(255, 255, 255, 0.06);
-    padding: 4px;
-    border-radius: 12px;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    border-radius: 11px;
+    color: #c7cdd8;
+    background: rgba(255, 255, 255, 0.05);
+    transition: background 0.15s;
   }
-  .dash-nav button {
-    flex-direction: column;
-    gap: 4px;
-    justify-content: center;
-    padding: 8px 4px;
-    font-size: 0.74rem;
-    text-align: center;
-    line-height: 1.1;
+  .hamburger:active {
+    background: rgba(255, 255, 255, 0.12);
   }
-  /* strip the desktop icon chip down to a bare glyph in the segmented control */
-  .dash-nav button .ic {
-    width: auto;
-    height: auto;
-    background: transparent !important;
-    box-shadow: none !important;
-    color: inherit;
+  .mobile-topbar .logo {
+    color: #fff;
+    font-size: 1.05rem;
   }
-  .dash-nav button.active {
-    background: #e23e7d;
+  .topbar-avatar {
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    border-radius: 11px;
+    font-weight: 700;
+    color: #111827;
+    background: linear-gradient(135deg, #12b5cb, #0b7e8e);
   }
-  .dash-nav button.active::before {
-    display: none; /* no left accent bar on a centered pill */
+
+  /* ---- the rail as an off-canvas drawer ---- */
+  .dash-side {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    height: 100vh;
+    height: 100dvh;
+    width: min(84vw, 320px);
+    transform: translateX(-100%);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    padding-top: max(18px, env(safe-area-inset-top));
+    box-shadow: none;
+  }
+  .dash-side.open {
+    transform: translateX(0);
+    box-shadow: 24px 0 60px rgba(0, 0, 0, 0.45);
+  }
+
+  /* ---- backdrop ---- */
+  .drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(17, 24, 39, 0.55);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    animation: drawer-fade 0.2s ease;
+  }
+  @keyframes drawer-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* ---- close (X) button in the drawer's brand row ---- */
+  .side-brand {
+    position: relative;
+  }
+  .dash-side .drawer-close {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: -2px;
+    right: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    color: #c7cdd8;
+    background: rgba(255, 255, 255, 0.05);
+    transition: all 0.15s;
+  }
+  .dash-side .drawer-close:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  /* lock the page behind an open drawer */
+  html.drawer-locked,
+  html.drawer-locked body {
+    overflow: hidden;
   }
 
   .dash-main {
-    padding: 22px 18px calc(28px + env(safe-area-inset-bottom, 0px));
+    padding: 20px 16px calc(28px + env(safe-area-inset-bottom, 0px));
   }
   .dash-head h1 {
-    font-size: 1.4rem;
+    font-size: 1.45rem;
   }
 }
 
