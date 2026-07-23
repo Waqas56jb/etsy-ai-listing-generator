@@ -1,9 +1,36 @@
 import { useState } from 'react'
 import { useToast } from '../../context/ToastContext.jsx'
+import { useListings } from '../../context/ListingsContext.jsx'
+import { apiPost } from '../../lib/api.js'
+
+const STATUS_LABEL = {
+  active: { text: '● Active', cls: 'text-ok', note: 'synced with Systeme.io' },
+  grace: { text: '● Grace period', cls: 'text-amber', note: 'payment retry in progress' },
+  pending_payment: { text: '● Pending', cls: 'text-muted', note: 'complete checkout to activate' },
+  inactive: { text: '● Inactive', cls: 'text-danger', note: 'renew on Systeme.io to restore access' },
+  blocked: { text: '● Blocked', cls: 'text-danger', note: 'contact support' },
+}
 
 export default function AccountTab({ user, plan }) {
   const toast = useToast()
+  const { usage } = useListings()
   const [name, setName] = useState(user?.name || '')
+  const [busy, setBusy] = useState(false)
+
+  const status = STATUS_LABEL[user?.status] || STATUS_LABEL.active
+  const limitText = usage.limit == null ? 'unlimited listings' : `${usage.limit} listings / month`
+
+  const sendReset = async () => {
+    setBusy(true)
+    try {
+      await apiPost('/api/auth/reset-password', { email: user?.email })
+      toast('If that email exists, a reset link has been sent.')
+    } catch (e) {
+      toast(e.message || 'Could not send the reset email')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div>
@@ -24,7 +51,7 @@ export default function AccountTab({ user, plan }) {
               <span>Plan</span>
             </div>
             <div className="rb-body">
-              <b>{plan.label.replace(' member', '')}</b> — unlimited listings, permanent access
+              <b>{plan.label.replace(' member', '')}</b> — {limitText}
             </div>
           </div>
 
@@ -32,21 +59,21 @@ export default function AccountTab({ user, plan }) {
             <div className="rb-head">
               <span>Status</span>
             </div>
-            <div className="rb-body text-ok">
-              <b>● Active</b> — synced with Systeme.io
+            <div className={`rb-body ${status.cls}`}>
+              <b>{status.text}</b> — {status.note}
             </div>
           </div>
 
           <div className="result-block">
             <div className="rb-head">
-              <span>Member since</span>
+              <span>Email</span>
             </div>
-            <div className="rb-body">{user?.since || '2026'}</div>
+            <div className="rb-body">{user?.email}</div>
           </div>
 
           <button
             className="btn btn-ghost btn-block"
-            onClick={() => toast('Opens your Systeme.io billing portal (demo)')}
+            onClick={() => toast('Manage your plan from your Systeme.io account')}
           >
             Manage billing on Systeme.io
           </button>
@@ -70,16 +97,11 @@ export default function AccountTab({ user, plan }) {
           </div>
 
           <button
-            className="btn btn-primary btn-block mb-3"
-            onClick={() => toast('Profile saved')}
-          >
-            Save changes
-          </button>
-          <button
             className="btn btn-ghost btn-block"
-            onClick={() => toast('Password reset email sent (demo)')}
+            onClick={sendReset}
+            disabled={busy}
           >
-            Send password reset email
+            {busy ? 'Sending…' : 'Send password reset email'}
           </button>
         </div>
       </div>

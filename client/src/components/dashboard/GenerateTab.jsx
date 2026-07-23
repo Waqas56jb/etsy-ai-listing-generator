@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import UploadDrop from './UploadDrop.jsx'
 import LoadingSteps from './LoadingSteps.jsx'
 import ListingResults from './ListingResults.jsx'
 import { useToast } from '../../context/ToastContext.jsx'
 import { useListings } from '../../context/ListingsContext.jsx'
-import { LOADING_STEPS, buildListing } from '../../lib/listing.js'
+import { LOADING_STEPS } from '../../lib/listing.js'
+import { apiUpload } from '../../lib/api.js'
 
 const PRODUCT_TYPES = [
   'T-shirt',
@@ -18,11 +19,9 @@ const PRODUCT_TYPES = [
   'Pillow',
 ]
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-
 export default function GenerateTab({ user, plan }) {
   const toast = useToast()
-  const { history, usedThisMonth, addListing } = useListings()
+  const { history, usage, accessError, addListing } = useListings()
 
   const [form, setForm] = useState({
     type: 'Mug',
@@ -30,12 +29,12 @@ export default function GenerateTab({ user, plan }) {
     material: 'Ceramic',
     colors: 'White',
     variants: '11oz, 15oz',
-    theme: 'Plant mom · botanical line art',
   })
-  const [, setUploadedImage] = useState(null)
+  const [file, setFile] = useState(null)
   const [listing, setListing] = useState(null)
   const [steps, setSteps] = useState([])
   const [busy, setBusy] = useState(false)
+  const stepTimer = useRef(null)
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
@@ -43,38 +42,66 @@ export default function GenerateTab({ user, plan }) {
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
   const firstName = user?.name?.split(' ')[0] || 'there'
 
-  const pct =
-    plan.limit === Infinity
-      ? Math.min(usedThisMonth, 100) / 4
-      : Math.min(100, (usedThisMonth / plan.limit) * 100)
+  const limit = usage.limit // null = unlimited
+  const used = usage.used || 0
+  const pct = limit == null ? Math.min(used, 100) / 4 : Math.min(100, (used / limit) * 100)
+
+  /* advance the progress rows on a timer while the server works */
+  const runStepAnimation = () => {
+    let i = 0
+    setSteps([{ text: LOADING_STEPS[0], done: false }])
+    stepTimer.current = setInterval(() => {
+      setSteps((prev) => {
+        const next = prev.map((r, idx) => (idx === i ? { ...r, done: true } : r))
+        i += 1
+        if (i < LOADING_STEPS.length) next.push({ text: LOADING_STEPS[i], done: false })
+        return next
+      })
+    }, 1400)
+  }
+  const stopStepAnimation = () => {
+    clearInterval(stepTimer.current)
+    setSteps([])
+  }
 
   const generateListing = async () => {
-    const d = {
-      type: form.type,
-      size: form.size || 'One size',
-      material: form.material || 'Premium material',
-      colors: form.colors || 'Multi',
-      variants: form.variants,
-      theme: form.theme,
-    }
+    if (!file) return toast('Please upload a product mockup first')
 
     setBusy(true)
     setListing(null)
-    setSteps([])
+    runStepAnimation()
 
-    for (let i = 0; i < LOADING_STEPS.length; i++) {
-      setSteps((s) => [...s, { text: LOADING_STEPS[i], done: false }])
-      await sleep(520)
-      setSteps((s) => s.map((row, idx) => (idx === i ? { ...row, done: true } : row)))
+    const fd = new FormData()
+    fd.append('mockup', file)
+    fd.append('product_type', form.type)
+    fd.append('size', form.size || '')
+    fd.append('material', form.material || '')
+    fd.append('colors', form.colors || '')
+    fd.append('variants', form.variants || '')
+
+    try {
+      const data = await apiUpload('/api/generate', fd)
+      const l = data.listing
+      stopStepAnimation()
+      // map the server's fields onto what ListingResults expects
+      setListing({
+        title: l.title,
+        description: l.description,
+        tags: l.tags || [],
+        meta: l.meta_description,
+        alt: l.alt_text,
+      })
+      addListing(l)
+      toast('Listing generated!')
+    } catch (e) {
+      stopStepAnimation()
+      toast(e.message || 'Generation failed. Please try again.')
+    } finally {
+      setBusy(false)
     }
-
-    const result = buildListing(d)
-    setSteps([])
-    setListing(result)
-    addListing(d.type, result.title.split('|')[0].trim())
-    setBusy(false)
-    toast('Listing generated!')
   }
+
+  const planLabel = plan?.label || 'Member'
 
   return (
     <div>
@@ -85,20 +112,26 @@ export default function GenerateTab({ user, plan }) {
           </h1>
           <p>Let's turn a mockup into money.</p>
         </div>
-        <span className="plan-pill">● {plan.label}</span>
+        <span className="plan-pill">● {planLabel}</span>
       </div>
+
+      {accessError && (
+        <div className="notice">
+          ⚠️ <b>{accessError}</b>
+        </div>
+      )}
 
       <div className="stat-row">
         <div className="stat">
           <span className="mono">Listings this month</span>
-          <b>{usedThisMonth}</b>
+          <b>{used}</b>
           <div className="usage-bar">
             <i style={{ width: `${pct}%` }} />
           </div>
         </div>
         <div className="stat">
           <span className="mono">Monthly limit</span>
-          <b>{plan.limit === Infinity ? 'Unlimited' : `${plan.limit} / month`}</b>
+          <b>{limit == null ? 'Unlimited' : `${limit} / month`}</b>
         </div>
         <div className="stat">
           <span className="mono">In history (auto-deletes in 7d)</span>
@@ -111,7 +144,7 @@ export default function GenerateTab({ user, plan }) {
         <div className="panel">
           <h2>1 · Product details</h2>
 
-          <UploadDrop onFile={setUploadedImage} />
+          <UploadDrop onFile={setFile} />
 
           <div className="field">
             <label htmlFor="g-type">Product type</label>
@@ -164,16 +197,6 @@ export default function GenerateTab({ user, plan }) {
             </div>
           </div>
 
-          <div className="field">
-            <label htmlFor="g-theme">Design theme (optional)</label>
-            <input
-              id="g-theme"
-              placeholder="e.g. Plant lover, funny cat quote"
-              value={form.theme}
-              onChange={set('theme')}
-            />
-          </div>
-
           <button
             className="btn btn-magenta btn-block"
             onClick={generateListing}
@@ -190,7 +213,7 @@ export default function GenerateTab({ user, plan }) {
           {!listing && steps.length === 0 && (
             <div className="gen-empty">
               <div className="icon">🪄</div>
-              Fill in the details and hit <b>Generate</b>.
+              Upload a mockup, fill in the details and hit <b>Generate</b>.
               <br />
               Your complete Etsy listing appears here with copy buttons.
             </div>

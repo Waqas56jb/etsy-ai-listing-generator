@@ -14,16 +14,20 @@ export default function SignupPage() {
   const [password, setPassword] = useState('')
   const [plan, setPlan] = useState('lifetime')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const onSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setBusy(true)
     try {
       await signup(name.trim(), email.trim(), password, plan)
-      toast('Account created — welcome!')
+      toast('Account created — complete checkout on Systeme.io to activate.')
       navigate('/dashboard')
     } catch (ex) {
       setError(ex.message)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -85,8 +89,8 @@ export default function SignupPage() {
             <option value="lifetime">Lifetime — $299 once · Unlimited</option>
           </select>
         </div>
-        <button type="submit" className="btn btn-magenta btn-block">
-          Continue to checkout →
+        <button type="submit" className="btn btn-magenta btn-block" disabled={busy}>
+          {busy ? 'Creating account…' : 'Create account →'}
         </button>
       </form>
 

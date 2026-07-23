@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/auth/AuthLayout.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
+import { apiPost } from '../lib/api.js'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -12,15 +13,30 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const onSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setBusy(true)
     try {
       await login(email.trim(), password)
       navigate('/dashboard')
     } catch (ex) {
       setError(ex.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const forgotPassword = async (e) => {
+    e.preventDefault()
+    if (!email.trim()) return setError('Enter your email above, then click “Forgot password”.')
+    try {
+      await apiPost('/api/auth/reset-password', { email: email.trim() })
+      toast('If that email exists, a reset link has been sent.')
+    } catch (ex) {
+      toast(ex.message || 'Could not send the reset email')
     }
   }
 
@@ -60,28 +76,18 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
           <div className="hint">
-            <a
-              href="#"
-              className="text-magenta"
-              onClick={(e) => {
-                e.preventDefault()
-                toast('Password reset link sent (demo)')
-              }}
-            >
+            <a href="#" className="text-magenta" onClick={forgotPassword}>
               Forgot password?
             </a>
           </div>
         </div>
-        <button type="submit" className="btn btn-magenta btn-block">
-          Log in →
+        <button type="submit" className="btn btn-magenta btn-block" disabled={busy}>
+          {busy ? 'Logging in…' : 'Log in →'}
         </button>
       </form>
 
       <div className="auth-alt">
         New to POD Launch Pro? <Link to="/signup">Create an account</Link>
-      </div>
-      <div className="auth-alt mt-[14px] text-[.76rem] text-slate-dim">
-        Demo: any email + any password works
       </div>
     </AuthLayout>
   )

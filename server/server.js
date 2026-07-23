@@ -81,9 +81,36 @@ const openai = new OpenAI({
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
+
+/* ------------------------------------------------------------------ */
+/* CORS                                                                */
+/* An origin is allowed when it is in the CLIENT_ORIGIN allowlist, is  */
+/* localhost (dev), or is one of this project's *.vercel.app           */
+/* deployments (member client / admin console / preview URLs). The     */
+/* frontends authenticate with Bearer tokens, not cookies, so this is  */
+/* safe; a matched origin is reflected exactly (never "*").            */
+/* ------------------------------------------------------------------ */
+const CORS_ALLOWLIST = (process.env.CLIENT_ORIGIN || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true; // curl, server-to-server, same-origin
+  if (CORS_ALLOWLIST.includes(origin)) return true;
+  try {
+    const { hostname } = new URL(origin);
+    if (hostname === "localhost" || hostname === "127.0.0.1") return true;
+    if (hostname.endsWith(".vercel.app")) return true;
+  } catch {
+    /* malformed origin header */
+  }
+  return false;
+}
+
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN?.split(",") ?? "*",
+    origin: (origin, cb) => cb(null, isAllowedOrigin(origin)),
     credentials: true,
   })
 );

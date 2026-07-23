@@ -8,15 +8,27 @@ import HistoryTab from '../components/dashboard/HistoryTab.jsx'
 import AccountTab from '../components/dashboard/AccountTab.jsx'
 
 import { useAuth } from '../context/AuthContext.jsx'
+import { useListings } from '../context/ListingsContext.jsx'
+import { useToast } from '../context/ToastContext.jsx'
 import { PLAN_META } from '../lib/listing.js'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
+  const toast = useToast()
   const { user, logout } = useAuth()
+  const { refresh } = useListings()
   const [tab, setTab] = useState('generate')
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const plan = PLAN_META[user?.plan] || PLAN_META.lifetime
+  const plan = PLAN_META[user?.plan] || { label: 'Member', limit: 0 }
+
+  /* pull real usage + history once the dashboard mounts */
+  useEffect(() => {
+    refresh().catch((e) => {
+      // 403 (inactive) is surfaced in-app via accessError; anything else is a toast
+      if (e.status && e.status !== 403 && e.status !== 401) toast(e.message)
+    })
+  }, [refresh, toast])
 
   const closeMenu = () => setMenuOpen(false)
   const selectTab = (t) => {

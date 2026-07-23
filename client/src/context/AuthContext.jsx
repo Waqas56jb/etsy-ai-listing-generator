@@ -8,7 +8,7 @@ function readUser() {
   try {
     const raw = store.get('lp_user')
     return raw ? JSON.parse(raw) : null
-  } catch (e) {
+  } catch {
     return null
   }
 }
@@ -16,28 +16,34 @@ function readUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readUser)
 
-  const login = useCallback(async (email, password) => {
-    const data = await apiPost('/api/auth/login', { email, password })
-    const u = data?.user || {
-      name: email.split('@')[0].replace(/^\w/, (c) => c.toUpperCase()),
-      email,
-      plan: 'lifetime',
-      since: 'March 2026',
-    }
+  const persist = useCallback((data) => {
     if (data?.token) store.set('lp_token', data.token)
-    store.set('lp_user', JSON.stringify(u))
-    setUser(u)
+    const u = data?.user || null
+    if (u) {
+      store.set('lp_user', JSON.stringify(u))
+      setUser(u)
+    }
     return u
   }, [])
 
-  const signup = useCallback(async (name, email, password, plan) => {
-    const data = await apiPost('/api/auth/signup', { name, email, password, plan })
-    const u = data?.user || { name, email, plan, since: 'July 2026' }
-    if (data?.token) store.set('lp_token', data.token)
-    store.set('lp_user', JSON.stringify(u))
-    setUser(u)
-    return u
-  }, [])
+  const login = useCallback(
+    async (email, password) => {
+      const data = await apiPost('/api/auth/login', { email, password })
+      return persist(data)
+    },
+    [persist],
+  )
+
+  const signup = useCallback(
+    async (name, email, password, plan) => {
+      // create the account, then log in to obtain a session token. A brand-new
+      // account is inactive until Systeme.io confirms payment, so the dashboard
+      // shows an "activate" state until the webhook grants access.
+      await apiPost('/api/auth/signup', { name, email, password, plan })
+      return login(email, password)
+    },
+    [login],
+  )
 
   const logout = useCallback(() => {
     store.del('lp_user')
