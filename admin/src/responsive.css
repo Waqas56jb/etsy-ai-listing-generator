@@ -1,0 +1,275 @@
+/* ==================================================================
+   ListingPress Admin — responsive & mobile layer
+   Loaded AFTER index.css. Desktop (>1000px) stays byte-for-byte
+   identical; everything here is a cross-platform hardening default
+   or lives inside a max-width media query. Tuned for iOS Safari,
+   Android Chrome, tablets and desktop.
+   ================================================================== */
+
+/* ---------- cross-platform hardening (all sizes) ---------- */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  -webkit-tap-highlight-color: transparent;
+  /* clip (not hidden) keeps the sticky top bar working on desktop */
+  overflow-x: clip;
+}
+@supports (padding: max(0px)) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+.table-wrap,
+.log,
+.wf-editor {
+  -webkit-overflow-scrolling: touch;
+}
+img,
+svg {
+  max-width: 100%;
+}
+
+/* iOS Safari zooms when a focused input's font-size is < 16px. The console's
+   base control size is 0.95rem (15.2px), which triggers that zoom on every
+   tap. Bump form controls to 16px on touch widths — desktop keeps 0.95rem. */
+@media (max-width: 1000px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  .wf-editor {
+    font-size: 0.82rem; /* the dark editor is fine to keep compact */
+  }
+  .search input,
+  .search select {
+    font-size: 16px;
+  }
+}
+
+/* wide-table scroll wrapper (added in the markup) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+/* ==================================================================
+   TABLET & DOWN  (≤1000px) — shell → top app bar + segmented nav
+   ================================================================== */
+@media (max-width: 1000px) {
+  /* minmax(0,1fr) + min-width:0 let the grid column shrink below the
+     nav's nowrap content, so the nav scrolls internally instead of
+     stretching the whole shell wider than the screen */
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell > .side,
+  .shell > .main {
+    min-width: 0;
+  }
+  .nav {
+    min-width: 0;
+  }
+  /* full-height login gate tracks the dynamic viewport on mobile only */
+  @supports (height: 100dvh) {
+    .gate {
+      min-height: 100dvh;
+    }
+  }
+  .side {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px 16px;
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+  .side .logo {
+    margin: 0;
+    padding: 0;
+  }
+  .side .role {
+    display: none; /* "Admin console" subtitle is redundant on a phone bar */
+  }
+  /* keep the signed-in name + sign-out top-right, out of the nav flow */
+  .side-foot {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: 16px;
+    border: none;
+    padding: 0;
+    margin: 0;
+    text-align: right;
+    font-size: 0.72rem;
+  }
+  /* the five tabs become an equal-width segmented control that scrolls
+     horizontally if a very narrow phone can't fit them all */
+  .nav {
+    display: flex;
+    flex: initial;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 4px;
+    border-radius: 12px;
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+  /* natural-width chips that scroll — the next tabs peek at the edge so it
+     reads as a swipeable row rather than a single full-width button.
+     `width:auto` is required to undo the base `.nav button { width:100% }`. */
+  .nav button {
+    flex: 0 0 auto;
+    width: auto;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 9px 16px;
+    font-size: 0.82rem;
+  }
+
+  .main {
+    padding: 22px 18px calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+  .head h1 {
+    font-size: 1.4rem;
+  }
+
+  /* four KPI tiles → two-up already; make the pair breathe */
+  .stat-row {
+    gap: 12px;
+  }
+}
+
+/* ==================================================================
+   PHONES  (≤640px)
+   ================================================================== */
+@media (max-width: 640px) {
+  .main {
+    padding: 18px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  .panel {
+    padding: 20px 16px;
+  }
+  .gate-card {
+    padding: 32px 26px;
+  }
+  .stat-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stat b {
+    font-size: 1.4rem;
+  }
+
+  /* panel heading + its inline search stack instead of colliding */
+  .panel h2 {
+    align-items: flex-start;
+  }
+  .search {
+    width: 100%;
+  }
+  .search input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* modal hugs the screen with a safe gutter */
+  .modal {
+    max-width: none;
+    width: 100%;
+  }
+
+  /* ---- data tables → card lists ---- */
+  .cardify thead {
+    display: none;
+  }
+  .cardify,
+  .cardify tbody,
+  .cardify tr,
+  .cardify td {
+    display: block;
+    width: 100%;
+  }
+  .cardify tr {
+    border: 1px solid #e8e0d3;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    padding: 4px 2px;
+    background: #fff;
+  }
+  .cardify tr:hover td {
+    background: transparent;
+  }
+  .cardify td {
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 8px 14px;
+    text-align: right;
+  }
+  .cardify td::before {
+    content: attr(data-label);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b7280;
+    text-align: left;
+    flex: 0 0 auto;
+  }
+  .cardify td[data-role='title'] {
+    justify-content: flex-start;
+    text-align: left;
+    padding-top: 12px;
+    padding-bottom: 4px;
+  }
+  .cardify td[data-role='title']::before {
+    display: none;
+  }
+  /* the actions cell puts its buttons on the right, wrapping if needed */
+  .cardify td[data-role='actions'] {
+    justify-content: flex-end;
+    padding-top: 12px;
+  }
+  .cardify td[data-role='actions']::before {
+    display: none;
+  }
+  .cardify .avatar {
+    margin-right: 8px;
+  }
+  /* the inline per-user limit box shouldn't stretch full width */
+  .cardify .limit-input {
+    width: 90px;
+  }
+
+  /* Systeme.io event lines wrap cleanly instead of scrolling */
+  .log .line {
+    font-size: 0.72rem;
+  }
+  .log .t {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+/* very small phones */
+@media (max-width: 360px) {
+  .nav button {
+    font-size: 0.76rem;
+    padding: 9px 10px;
+  }
+  .stat-row {
+    grid-template-columns: 1fr;
+  }
+}

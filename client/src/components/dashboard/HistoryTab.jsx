@@ -24,42 +24,44 @@ export default function HistoryTab() {
       </div>
 
       <div className="panel">
-        <table className="history-table">
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th>Title</th>
-              <th>Created</th>
-              <th>Expires</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {history.map((h) => {
-              const daysLeft = Math.max(0, 7 - Math.floor((Date.now() - h.created) / DAY))
-              return (
-                <tr key={h.id}>
-                  <td>
-                    <span className="chip">{h.product}</span>
-                  </td>
-                  <td>{h.title}</td>
-                  <td>{new Date(h.created).toLocaleDateString()}</td>
-                  <td>
-                    <span className="tag-exp">{daysLeft}d left</span>
-                  </td>
-                  <td>
-                    <button
-                      className="copy-mini"
-                      onClick={() => copyText(h.title, 'Title', toast)}
-                    >
-                      copy
-                    </button>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <div className="table-wrap">
+          <table className="history-table cardify">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Title</th>
+                <th>Created</th>
+                <th>Expires</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((h) => {
+                const daysLeft = Math.max(0, 7 - Math.floor((Date.now() - h.created) / DAY))
+                return (
+                  <tr key={h.id}>
+                    <td data-label="Product">
+                      <span className="chip">{h.product}</span>
+                    </td>
+                    <td data-role="title">{h.title}</td>
+                    <td data-label="Created">{new Date(h.created).toLocaleDateString()}</td>
+                    <td data-label="Expires">
+                      <span className="tag-exp">{daysLeft}d left</span>
+                    </td>
+                    <td data-label="">
+                      <button
+                        className="copy-mini"
+                        onClick={() => copyText(h.title, 'Title', toast)}
+                      >
+                        copy
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )

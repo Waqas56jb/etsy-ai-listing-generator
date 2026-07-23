@@ -228,32 +228,34 @@ export default function WorkflowTab() {
         ) : !previous.length ? (
           <div className="empty">No previous versions yet — the first save creates one.</div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Saved</th>
-                <th>Model</th>
-                <th>Version</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {previous.map((v) => (
-                <tr key={v.id}>
-                  <td className="mono text-[.78rem]">{new Date(v.created_at).toLocaleString()}</td>
-                  <td>
-                    <span className="badge monthly">{v.model}</span>
-                  </td>
-                  <td className="mono text-[.72rem] text-muted">{v.id.slice(0, 8)}</td>
-                  <td>
-                    <button className="btn btn-sm btn-ghost" onClick={() => restore(v.id)} disabled={busy}>
-                      Restore
-                    </button>
-                  </td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Saved</th>
+                  <th>Model</th>
+                  <th>Version</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {previous.map((v) => (
+                  <tr key={v.id}>
+                    <td className="mono text-[.78rem]">{new Date(v.created_at).toLocaleString()}</td>
+                    <td>
+                      <span className="badge monthly">{v.model}</span>
+                    </td>
+                    <td className="mono text-[.72rem] text-muted">{v.id.slice(0, 8)}</td>
+                    <td>
+                      <button className="btn btn-sm btn-ghost" onClick={() => restore(v.id)} disabled={busy}>
+                        Restore
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

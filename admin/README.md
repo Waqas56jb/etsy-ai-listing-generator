@@ -47,6 +47,16 @@ version stays restorable from the history table.
 canned image description and shows the result **without saving it** — the check
 [`PROMPTS.md`](../server/PROMPTS.md) §5 asks you to run after every edit.
 
+## Responsive
+
+`src/responsive.css` (loaded after `index.css`) is additive — the desktop
+console (>1000px) is unchanged. On tablets and phones the sidebar becomes a
+sticky top bar with the five tabs as a swipeable segmented control, the KPI
+tiles reflow to a 2-up grid, wide tables scroll or — for the Users table —
+collapse into a card list, and every form control is bumped to 16px so iOS
+Safari doesn't zoom on focus. Safe-area insets, `100dvh` and `overflow-x: clip`
+are handled the same way as the member app.
+
 ## Structure
 
 ```

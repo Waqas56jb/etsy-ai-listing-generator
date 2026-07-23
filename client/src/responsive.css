@@ -1,0 +1,256 @@
+/* ==================================================================
+   ListingPress — responsive & mobile layer
+   Loaded AFTER index.css. Everything here is additive: the desktop
+   design (>1020px) is left byte-for-byte identical, and every rule
+   is either a cross-platform hardening default or lives inside a
+   max-width media query. Tuned for iOS Safari, Android Chrome,
+   tablets and desktop.
+   ================================================================== */
+
+/* ---------- cross-platform hardening (all sizes) ---------- */
+html {
+  -webkit-text-size-adjust: 100%; /* stop iOS bumping font sizes in landscape */
+  text-size-adjust: 100%;
+}
+body {
+  -webkit-tap-highlight-color: transparent; /* no grey flash on tap (Android/iOS) */
+  /* clip (not hidden) contains stray horizontal scroll WITHOUT creating a
+     scroll container — so the sticky navs/sidebars keep sticking on desktop */
+  overflow-x: clip;
+}
+/* honour the notch / rounded corners on iPhone X+ */
+@supports (padding: max(0px)) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+/* momentum scrolling inside any scroll region */
+.table-wrap,
+.log,
+.wf-editor {
+  -webkit-overflow-scrolling: touch;
+}
+/* media never forces the page wider than the screen */
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* horizontal-scroll wrapper for wide tables (added in the markup) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+/* ==================================================================
+   TABLET & DOWN  (≤1020px) — the shell stops being a fixed sidebar
+   ================================================================== */
+@media (max-width: 1020px) {
+  /* full-height surfaces track the *dynamic* viewport so iOS Safari's
+     collapsing address bar can't leave a gap or clip the footer.
+     Mobile-only: on desktop, 100dvh vs 100vh can shift a space-between
+     column by a pixel or two, which would break the desktop parity. */
+  @supports (height: 100dvh) {
+    .auth-wrap,
+    .dash {
+      min-height: 100dvh;
+    }
+  }
+
+  /* ---- dashboard shell → top app bar + segmented nav ---- */
+  /* minmax(0,1fr) + min-width:0 keep the nav from stretching the grid
+     column wider than the screen (classic grid min-content gotcha) */
+  .dash {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dash > .dash-side,
+  .dash > .dash-main {
+    min-width: 0;
+  }
+  .dash-nav {
+    min-width: 0;
+  }
+  .dash-side {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+  .dash-side .logo {
+    margin: 0;
+    padding: 0;
+  }
+  /* row 1: logo left, user right — pull the user block up next to the logo */
+  .dash-side .logo {
+    order: 1;
+  }
+  .dash-user {
+    order: 2;
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: 16px;
+    border: none;
+    padding: 0;
+    gap: 8px;
+  }
+  .dash-user .avatar {
+    width: 32px;
+    height: 32px;
+  }
+  /* row 2: the nav as an equal-width segmented control */
+  .dash-nav {
+    order: 3;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .dash-nav button {
+    flex-direction: column;
+    gap: 3px;
+    justify-content: center;
+    padding: 8px 4px;
+    font-size: 0.74rem;
+    text-align: center;
+    line-height: 1.1;
+  }
+
+  .dash-main {
+    padding: 22px 18px calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+  .dash-head h1 {
+    font-size: 1.4rem;
+  }
+}
+
+/* ==================================================================
+   PHONES  (≤640px) — tighten spacing, stack the two-up forms,
+   turn data tables into cards
+   ================================================================== */
+@media (max-width: 640px) {
+  /* landing nav: keep the two CTAs from crowding the logo */
+  .nav-inner {
+    height: 64px;
+  }
+  .nav-cta {
+    gap: 8px;
+  }
+  .nav-cta .btn {
+    padding: 9px 14px;
+    font-size: 0.85rem;
+  }
+  .logo {
+    font-size: 1.05rem;
+  }
+
+  /* hero + sections: calmer vertical rhythm */
+  .section {
+    padding: 60px 0;
+  }
+  .section-head {
+    margin-bottom: 36px;
+  }
+  .hero {
+    padding: 56px 0 48px;
+  }
+  .hero-ctas .btn {
+    flex: 1 1 auto;
+  }
+  .hero-trust {
+    gap: 20px 26px;
+  }
+  .big-cta {
+    padding: 52px 26px;
+  }
+
+  /* the "two boxes side by side" form rows stack on a phone */
+  .two-col {
+    grid-template-columns: 1fr;
+  }
+
+  /* generation result card: cap description height a little tighter */
+  .result-block .rb-body {
+    font-size: 0.9rem;
+  }
+
+  /* dashboard headings + stat cards */
+  .dash-main {
+    padding: 18px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  .stat b {
+    font-size: 1.5rem;
+  }
+
+  /* ---- history table → card list ---- */
+  .cardify thead {
+    display: none;
+  }
+  .cardify,
+  .cardify tbody,
+  .cardify tr,
+  .cardify td {
+    display: block;
+    width: 100%;
+  }
+  .cardify tr {
+    border: 1px solid #e8e0d3;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    padding: 4px 2px;
+    background: #fff;
+  }
+  .cardify tr:hover td {
+    background: transparent;
+  }
+  .cardify td {
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 8px 14px;
+    text-align: right;
+  }
+  .cardify td::before {
+    content: attr(data-label);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b7280;
+    text-align: left;
+    flex: 0 0 auto;
+  }
+  /* a cell flagged as the card title spans full width, no label */
+  .cardify td[data-role='title'] {
+    justify-content: flex-start;
+    text-align: left;
+    font-weight: 600;
+    padding-top: 12px;
+  }
+  .cardify td[data-role='title']::before {
+    display: none;
+  }
+}
+
+/* very small phones (iPhone SE, 320px) */
+@media (max-width: 360px) {
+  .dash-nav button {
+    font-size: 0.68rem;
+  }
+  .hero-trust b {
+    font-size: 1.2rem;
+  }
+}

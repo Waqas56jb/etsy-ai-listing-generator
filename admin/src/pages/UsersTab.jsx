@@ -109,23 +109,25 @@ export default function UsersTab() {
             {users.length ? 'No members match that filter.' : 'No members yet.'}
           </div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Member</th>
-                <th>Plan</th>
-                <th>Status</th>
-                <th>Limit / month</th>
-                <th>Joined</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((u) => (
-                <UserRow key={u.id} u={u} onPatch={patch} onRemove={remove} />
-              ))}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table className="cardify">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Plan</th>
+                  <th>Status</th>
+                  <th>Limit / month</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((u) => (
+                  <UserRow key={u.id} u={u} onPatch={patch} onRemove={remove} />
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
@@ -168,19 +170,19 @@ function UserRow({ u, onPatch, onRemove }) {
 
   return (
     <tr>
-      <td>
+      <td data-role="title">
         <span className="avatar">{(u.full_name || u.email || '?')[0].toUpperCase()}</span>
         <b>{u.full_name || '—'}</b>
         <br />
         <span className="ml-[44px] text-[.78rem] text-muted">{u.email}</span>
       </td>
-      <td>
+      <td data-label="Plan">
         <span className={`badge ${u.plan || 'none'}`}>{u.plan || 'none'}</span>
       </td>
-      <td>
+      <td data-label="Status">
         <span className={`badge ${u.status}`}>{u.status}</span>
       </td>
-      <td className="mono">
+      <td className="mono" data-label="Limit / mo">
         {isLifetime ? (
           '∞'
         ) : (
@@ -194,10 +196,10 @@ function UserRow({ u, onPatch, onRemove }) {
           />
         )}
       </td>
-      <td className="mono text-[.76rem]">
+      <td className="mono text-[.76rem]" data-label="Joined">
         {u.created_at ? new Date(u.created_at).toISOString().slice(0, 10) : '—'}
       </td>
-      <td>
+      <td data-role="actions">
         <div className="row-actions">
           {u.status === 'blocked' ? (
             <button

@@ -86,3 +86,20 @@ one-for-one.
 
 Tailwind's own `container` plugin is disabled: the project's `.container`
 (`max-width: 1180px`) owns that class name.
+
+## Responsive
+
+`src/responsive.css` is loaded after `index.css` and is purely additive — the
+desktop design (>1020px) stays pixel-identical, verified against
+`legacy/index.html` (0 structural diff). Everything else is either a
+cross-platform hardening default or lives inside a `max-width` media query.
+
+- **iOS / Android**: `viewport-fit=cover` + `env(safe-area-inset-*)` for
+  notched phones, `-webkit-tap-highlight-color` off, `-webkit-text-size-adjust`
+  locked, inputs kept at 16px so iOS Safari never zooms on focus, `100dvh` on
+  full-height surfaces (mobile only) so the collapsing address bar can't clip
+  content, and `overflow-x: clip` (not `hidden`, which would break the sticky
+  navs).
+- **Dashboard** (≤1020px): the fixed sidebar becomes a sticky top app bar with
+  the user menu top-right and the tabs as an equal-width segmented control; the
+  two-up form rows stack; the history table becomes a card list on phones.

@@ -66,29 +66,31 @@ export default function OverviewTab() {
           ) : !stats?.topUsers?.length ? (
             <div className="empty">No listings generated in the last 30 days yet.</div>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Member</th>
-                  <th>Plan</th>
-                  <th>Listings</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stats.topUsers.map((u) => (
-                  <tr key={u.id}>
-                    <td>
-                      <span className="avatar">{(u.name || '?')[0].toUpperCase()}</span>
-                      {u.name}
-                    </td>
-                    <td>
-                      <span className={`badge ${u.plan || 'none'}`}>{u.plan || 'none'}</span>
-                    </td>
-                    <td className="mono">{u.listings}</td>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Plan</th>
+                    <th>Listings</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {stats.topUsers.map((u) => (
+                    <tr key={u.id}>
+                      <td>
+                        <span className="avatar">{(u.name || '?')[0].toUpperCase()}</span>
+                        {u.name}
+                      </td>
+                      <td>
+                        <span className={`badge ${u.plan || 'none'}`}>{u.plan || 'none'}</span>
+                      </td>
+                      <td className="mono">{u.listings}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
 
@@ -96,38 +98,40 @@ export default function OverviewTab() {
           <h2>
             Data retention <span className="badge active">automated</span>
           </h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Rule</th>
-                <th>Status</th>
-                <th>Window</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Delete generated listings</td>
-                <td>
-                  <span className="badge active">on</span>
-                </td>
-                <td className="mono">{settings?.retention?.listing_days ?? 7} days</td>
-              </tr>
-              <tr>
-                <td>Delete uploaded images</td>
-                <td>
-                  <span className="badge active">on</span>
-                </td>
-                <td className="mono">{settings?.retention?.image_hours ?? 24} hours</td>
-              </tr>
-              <tr>
-                <td>Purge failed uploads</td>
-                <td>
-                  <span className="badge active">on</span>
-                </td>
-                <td className="mono">immediate</td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>Window</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Delete generated listings</td>
+                  <td>
+                    <span className="badge active">on</span>
+                  </td>
+                  <td className="mono">{settings?.retention?.listing_days ?? 7} days</td>
+                </tr>
+                <tr>
+                  <td>Delete uploaded images</td>
+                  <td>
+                    <span className="badge active">on</span>
+                  </td>
+                  <td className="mono">{settings?.retention?.image_hours ?? 24} hours</td>
+                </tr>
+                <tr>
+                  <td>Purge failed uploads</td>
+                  <td>
+                    <span className="badge active">on</span>
+                  </td>
+                  <td className="mono">immediate</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <p className="mt-[14px] text-[.8rem] text-muted">
             Uploads are analysed in memory and never written to disk. The retention sweep runs
             hourly on the API and removes listings past their expiry.
