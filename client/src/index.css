@@ -598,40 +598,99 @@
 
   /* ---------- dashboard ---------- */
   .dash {
-    @apply grid min-h-screen grid-cols-[250px_1fr] max-1020:grid-cols-1;
+    @apply grid min-h-screen grid-cols-[264px_1fr] max-1020:grid-cols-1;
   }
+  /* premium dark rail: subtle top-lit gradient + hairline edge + soft glow */
   .dash-side {
-    @apply sticky top-0 flex h-screen flex-col bg-ink px-[18px] py-[26px] text-slate-text max-1020:relative max-1020:h-auto max-1020:flex-row max-1020:items-center max-1020:justify-between;
+    @apply sticky top-0 flex h-screen flex-col px-[18px] py-[22px] text-slate-text max-1020:relative max-1020:h-auto max-1020:flex-row max-1020:items-center max-1020:justify-between;
+    background: linear-gradient(180deg, #161f30 0%, #111827 42%);
+    border-right: 1px solid #212c40;
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.02);
   }
-  .dash-side .logo {
-    @apply mb-[38px] px-2 text-white;
+  /* brand block */
+  .side-brand {
+    @apply mb-7 px-2;
   }
+  .side-brand .logo {
+    @apply text-white;
+  }
+  .side-tagline {
+    @apply mt-[6px] block pl-[44px] font-mono text-[0.6rem] uppercase tracking-[0.18em] text-slate-dim;
+  }
+  .side-label {
+    @apply mb-2 px-3 font-mono text-[0.58rem] uppercase tracking-[0.2em] text-[#5b6678];
+  }
+
+  /* nav column — items sit at natural height at the top; flex-1 pushes the
+     user card to the bottom (no more stretched buttons) */
   .dash-nav {
-    @apply grid flex-1 gap-1 max-1020:flex max-1020:flex-initial;
+    @apply flex flex-1 flex-col content-start gap-[5px] max-1020:flex-initial;
   }
   .dash-nav button {
-    @apply flex w-full items-center gap-3 rounded-[10px] px-[14px] py-[11px] text-left text-[0.92rem] font-medium text-slate-text transition-all duration-150;
+    @apply relative flex w-full items-center gap-[11px] rounded-[12px] px-[11px] py-[9px] text-left text-[0.92rem] font-medium text-slate-text transition-all duration-200;
+  }
+  /* the icon chip */
+  .dash-nav button .ic {
+    @apply grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] text-slate-dim transition-all duration-200;
+    background: rgba(255, 255, 255, 0.045);
+  }
+  .dash-nav button .lbl {
+    @apply min-w-0 flex-1 truncate;
   }
   .dash-nav button:hover {
-    @apply bg-slate-hover text-white;
+    @apply text-white;
+    background: rgba(255, 255, 255, 0.05);
   }
+  .dash-nav button:hover .ic {
+    @apply text-white;
+    background: rgba(255, 255, 255, 0.09);
+  }
+  /* refined active state: soft magenta wash + left accent + filled icon chip */
   .dash-nav button.active {
-    @apply bg-magenta text-white;
+    @apply text-white;
+    background: linear-gradient(90deg, rgba(226, 62, 125, 0.22), rgba(226, 62, 125, 0.08));
   }
+  .dash-nav button.active::before {
+    content: '';
+    @apply absolute left-0 top-1/2 h-[20px] w-[3px] -translate-y-1/2 rounded-r-[3px] bg-magenta;
+  }
+  .dash-nav button.active .ic {
+    @apply text-white;
+    background: linear-gradient(135deg, #e23e7d, #b32b62);
+    box-shadow: 0 4px 12px rgba(226, 62, 125, 0.35);
+  }
+
+  /* bottom user card */
   .dash-user {
-    @apply flex items-center gap-3 border-t border-slate-line pt-[18px] text-[0.85rem] max-1020:border-none max-1020:p-0;
+    @apply mt-3 flex items-center gap-[11px] rounded-[14px] border border-[#212c40] p-[10px] text-[0.85rem] max-1020:mt-0 max-1020:border-none max-1020:p-0;
+    background: rgba(255, 255, 255, 0.03);
   }
   .dash-user .avatar {
-    @apply flex h-[38px] w-[38px] items-center justify-center rounded-full bg-cyan font-bold text-ink;
+    @apply flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] font-bold text-ink;
+    background: linear-gradient(135deg, #12b5cb, #0b7e8e);
+  }
+  .dash-user .user-meta {
+    @apply min-w-0 flex-1;
   }
   .dash-user b {
-    @apply block text-[0.86rem] text-white;
+    @apply block truncate text-[0.86rem] text-white;
   }
-  .dash-user button {
-    @apply text-[0.75rem] text-slate-dim;
+  .plan-tag {
+    @apply mt-[2px] inline-block rounded-full px-[8px] py-[1px] font-mono text-[0.58rem] uppercase tracking-[0.08em];
   }
-  .dash-user button:hover {
-    @apply text-magenta;
+  .plan-tag.lifetime {
+    @apply border border-[rgba(255,183,3,.4)] bg-[rgba(255,183,3,.14)] text-amber;
+  }
+  .plan-tag.monthly,
+  .plan-tag.annual {
+    @apply border border-[rgba(18,181,203,.35)] bg-[rgba(18,181,203,.12)] text-cyan;
+  }
+  .logout-btn {
+    @apply grid h-[32px] w-[32px] shrink-0 place-items-center rounded-[9px] text-slate-dim transition-all duration-150;
+  }
+  .logout-btn:hover {
+    @apply text-white;
+    background: rgba(226, 62, 125, 0.9);
   }
   .dash-main {
     @apply bg-paper px-11 py-[38px];

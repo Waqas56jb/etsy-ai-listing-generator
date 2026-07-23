@@ -91,28 +91,45 @@ svg {
     padding: 12px 16px;
     padding-top: max(12px, env(safe-area-inset-top));
   }
-  .side .logo {
+  .side-brand {
+    order: 1;
     margin: 0;
     padding: 0;
   }
+  .side-tagline,
+  .side-label,
   .side .role {
-    display: none; /* "Admin console" subtitle is redundant on a phone bar */
+    display: none; /* redundant on a phone bar */
   }
-  /* keep the signed-in name + sign-out top-right, out of the nav flow */
+  /* the user card collapses to avatar + sign-out, floated top-right */
   .side-foot {
     position: absolute;
     top: max(12px, env(safe-area-inset-top));
     right: 16px;
-    border: none;
-    padding: 0;
     margin: 0;
-    text-align: right;
-    font-size: 0.72rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    gap: 8px;
   }
-  /* the five tabs become an equal-width segmented control that scrolls
-     horizontally if a very narrow phone can't fit them all */
+  .side-foot .user-meta {
+    display: none;
+  }
+  .side-foot .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .logout-btn {
+    color: #c7cdd8;
+  }
+  /* the five tabs become a swipeable segmented control.
+     order:3 puts it below the brand (order:1); the base .nav is a flex
+     COLUMN now, so flex-direction must be reset to row here. */
   .nav {
+    order: 3;
     display: flex;
+    flex-direction: row;
     flex: initial;
     gap: 6px;
     overflow-x: auto;
@@ -126,15 +143,28 @@ svg {
     display: none;
   }
   /* natural-width chips that scroll — the next tabs peek at the edge so it
-     reads as a swipeable row rather than a single full-width button.
-     `width:auto` is required to undo the base `.nav button { width:100% }`. */
+     reads as a swipeable row. `width:auto` undoes the base width:100%. */
   .nav button {
     flex: 0 0 auto;
     width: auto;
     justify-content: center;
     white-space: nowrap;
-    padding: 9px 16px;
+    padding: 9px 14px;
     font-size: 0.82rem;
+  }
+  /* strip the desktop icon chip down to an inline glyph inside the chip */
+  .nav button .ic {
+    width: auto;
+    height: auto;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: inherit;
+  }
+  .nav button.active {
+    background: #e23e7d;
+  }
+  .nav button.active::before {
+    display: none;
   }
 
   .main {
